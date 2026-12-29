@@ -1,0 +1,15 @@
+﻿Raden is free, for personal and non-commercial use. It is a fan work, and it stands on the work of others.
+
+Model: RIDEREX式 初音ミク改変, by RIDEREX (youtube.com/@RIDEREX), with cat ears and a tail added. The model is part of this app and may not be taken out, passed on, sold, used for NFTs or used to train AI.
+
+Hatsune Miku © Crypton Future Media, INC. www.piapro.net. Raden is not made or endorsed by Crypton Future Media.
+
+Dance motion: Bandai Namco Research Motiondataset, CC BY-NC 4.0, retimed to the beat.
+Mood and genre: Essentia models, Music Technology Group, UPF, CC BY-NC.
+Beat tracking: Beat This!, CPJKU, MIT.
+Notes: Basic Pitch, Spotify, Apache 2.0.
+Skies and textures: Poly Haven, CC0. Moon: NASA SVS, LROC.
+Landscape elevation: Terrain Tiles, courtesy of Mapzen.
+Libraries: .NET, Vortice.Windows, NAudio and ONNX Runtime, MIT.
+
+The full licences are installed with the app, in THIRD-PARTY-NOTICES.txt.

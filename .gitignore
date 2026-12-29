@@ -1,0 +1,15 @@
+bin/
+obj/
+dist/
+.vs/
+.vscode/
+*.user
+*.lnk
+
+# The Miku model must not be passed on by itself (see README)
+/assets/miku/
+*.pmx
+miku.dat
+
+# not needed for building
+/tools/

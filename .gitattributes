@@ -1,0 +1,9 @@
+* text=auto
+*.hlsl text
+*.hlsli text
+*.dds binary
+*.onnx binary
+*.bin binary
+*.png binary
+*.ico binary
+assets/** -text
