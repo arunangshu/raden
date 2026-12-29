@@ -145,7 +145,9 @@ The result is in `dist`. The model's terms allow it inside a fan-made game, so p
 
 ## Credits and licences
 
-For personal, non-commercial use. Several parts below allow nothing else.
+**The code is free to reuse** under the [MIT licence](LICENSE): everything in `src` and `shaders`, the build files and the installer script.
+
+The MIT licence does not cover the work of other people that Raden uses, which is everything in `assets` and the pictures in `installer/img`. Those keep their own terms, listed below. Some allow only non-commercial use, so the finished app, with everything in it, is for personal, non-commercial use.
 
 - **Model: RIDEREX式 初音ミク改変**, by [RIDEREX](https://www.youtube.com/@RIDEREX). The cat ears and tail are additions made by this program. The model's terms do not allow passing on the model data by itself, so it is not in this repository, and the installer carries it only as part of the app. They also rule out commercial use, NFTs and AI training. An installed copy has the full terms in `assets\miku-terms.txt`.
 - **Hatsune Miku** © Crypton Future Media, INC. [www.piapro.net](https://www.piapro.net). Raden is a fan work and is not made or endorsed by them.

@@ -1,4 +1,5 @@
 ﻿Raden uses the work of many people. This file lists it all, with the licences.
+Raden's own source code is under the MIT licence, see LICENSE in the source repository. That licence does not cover the work listed here.
 Because of the parts marked non-commercial, Raden as a whole is for personal, non-commercial use.
 
 ==============================================================================
