@@ -44,6 +44,7 @@ WizardImageFile=img\side.png
 WizardSmallImageFile=img\icon.png
 WizardBackImageFile=img\back.png
 CloseApplications=yes
+SetupLogging=yes
 RestartApplications=no
 
 [Messages]
@@ -59,9 +60,10 @@ FinishedLabel=Play some music, then start Raden. Move the mouse to see the menu,
 Name: desktopicon; Description: "Put a shortcut on the desktop"
 
 [Files]
-Source: "..\dist\app\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+; The pictures come first. Setup has to unpack everything before them to show its first page.
 Source: "img\scene.png"; Flags: dontcopy noencryption
 Source: "img\menu.png"; Flags: dontcopy noencryption
+Source: "..\dist\app\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\shaders"
@@ -118,13 +120,28 @@ end;
 function InitializeSetup: Boolean;
 var
   Code: Integer;
+  Started: String;
 begin
   Result := True;
+  { The copy with administrator rights leaves a file for the one that started it, see below. }
+  if IsAdminInstallMode and (ExpandConstant('{param:startedby}') <> '') then
+    SaveStringToFile(ExpandConstant('{param:startedby}\raden-setup-started.txt'), 'yes', False);
   if IsAdminInstallMode or WizardSilent or HasParam('/CURRENTUSER') or not UserIsAdmin then
     Exit;
-  { Start again with administrator rights. If the person says no, go on without them, in their own folder. }
-  if ShellExec('runas', ExpandConstant('{srcexe}'), '/ALLUSERS', '', SW_SHOWNORMAL, ewNoWait, Code) then
-    Result := False;
+  { Start again with /ALLUSERS, which makes Setup ask for administrator rights and still start Raden as the normal user at the end.
+    It goes through cmd because Windows can refuse a running Setup access to its own file ("Access is denied"), and then no question appears.
+    The exit code cannot tell "no" to Windows from Cancel in Setup, so the file does. }
+  Started := ExpandConstant('{tmp}\raden-setup-started.txt');
+  repeat
+    if not Exec(ExpandConstant('{cmd}'), '/s /c ""' + ExpandConstant('{srcexe}') + '" /ALLUSERS /STARTEDBY="' + ExpandConstant('{tmp}') + '""', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+      Code := -1;
+    Log('Setup with administrator rights: started ' + IntToStr(Ord(FileExists(Started))) + ', code ' + IntToStr(Code));
+    if FileExists(Started) then
+    begin
+      Result := False;
+      Exit;
+    end;
+  until MsgBox('Raden did not get administrator rights, so it cannot be installed in Program Files.' + #13#10#13#10 + 'Ask again? Choose No to install it only for you, in your own folder.', mbConfirmation, MB_YESNO) = IDNO;
 end;
 
 function AddText(Page: TWizardPage; const S: String; X, Y, W: Integer; Size: Integer; Color: TColor; Bold: Boolean): Integer;

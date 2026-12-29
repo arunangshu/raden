@@ -29,11 +29,11 @@ public sealed class BeatTracker : IDisposable {
     public NoteTracker Notes;
     public void Feed(ReadOnlySpan<float> mono) {
         int had = _pcm.Count; _down.Run(mono, _pcm); Notes?.Feed(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_pcm).Slice(had));
-        long next = _melStart + _mel.Count;
+        long next = _melStart + _mel.Count; Span<float> mag = stackalloc float[513];
         while ((next * Hop + NFft / 2) - _pcmStart <= _pcm.Count) {
             int a = (int)(next * Hop - NFft / 2 - _pcmStart);
             for (int i = 0; i < NFft; i++) { _fft.Re[i] = _pcm[a + i] * _win[i]; _fft.Im[i] = 0; }
-            _fft.Run(); Span<float> mag = stackalloc float[513];
+            _fft.Run();
             for (int k = 0; k < 513; k++) mag[k] = MathF.Sqrt(_fft.Re[k] * _fft.Re[k] + _fft.Im[k] * _fft.Im[k]) / 32f;
             var f = new float[Mels]; for (int m = 0; m < Mels; m++) { float s = 0; for (int k = _lo[m]; k < _hi[m]; k++) s += mag[k] * _fb[m * 513 + k]; f[m] = s; }
             lock (_lock) { _mel.Add(f); if (_mel.Count > MaxFrames + 200) { _mel.RemoveRange(0, 200); _melStart += 200; } }
