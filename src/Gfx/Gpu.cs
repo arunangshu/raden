@@ -45,7 +45,8 @@ public sealed class Gpu : IDisposable {
         var by = blob.AsBytes(); File.WriteAllBytes(path, by); Log.Write($"compiled {file}:{entry} [{defs}] {by.Length}b in {sw.ElapsedMilliseconds}ms"); return by;
     }
     /// <summary>Compile many shaders on worker threads so first launch is quick.</summary>
-    public void Warm(IEnumerable<(string f, string e, string p, string d)> l) { _commonHash = string.Concat(Directory.GetFiles(_dir, "*.hlsli").OrderBy(x => x).Select(File.ReadAllText)); Parallel.ForEach(l, new ParallelOptions { MaxDegreeOfParallelism = 8 }, x => { try { Compile(x.f, x.e, x.p, x.d); } catch { } }); }
+    public void Warm(IEnumerable<(string f, string e, string p, string d)> l) { _commonHash = string.Concat(Directory.GetFiles(_dir, "*.hlsli").OrderBy(x => x).Select(File.ReadAllText)); Parallel.ForEach(l, new ParallelOptions { MaxDegreeOfParallelism = 8 }, x => { try { Compile(x.f, x.e, x.p, x.d); } catch { } Warmed?.Invoke(Interlocked.Increment(ref _warm) / (float)l.Count()); }); } int _warm; /// <summary>Told how much of the compiling is done.</summary>
+    public Action<float> Warmed;
     public ID3D11VertexShader VS(string f, string e, string d = "") => Get(f + e + "vs" + d, () => Dev.CreateVertexShader(Compile(f, e, "vs_5_0", d)));
     public ID3D11PixelShader PS(string f, string e, string d = "") => Get(f + e + "ps" + d, () => Dev.CreatePixelShader(Compile(f, e, "ps_5_0", d)));
     public ID3D11ComputeShader CS(string f, string e, string d = "") => Get(f + e + "cs" + d, () => Dev.CreateComputeShader(Compile(f, e, "cs_5_0", d)));
@@ -73,7 +74,7 @@ public sealed class Gpu : IDisposable {
     public unsafe void Put<T>(Buf b, in T v) where T : unmanaged { var m = Ctx.Map(b.B, MapMode.WriteDiscard); *(T*)m.DataPointer = v; Ctx.Unmap(b.B); }
     public unsafe void Put<T>(Buf b, T[] v, int n) where T : unmanaged { var m = Ctx.Map(b.B, MapMode.WriteDiscard); new ReadOnlySpan<T>(v, 0, n).CopyTo(new Span<T>((void*)m.DataPointer, n)); Ctx.Unmap(b.B); }
     public void View(int w, int h) => Ctx.RSSetViewport(new Viewport(0, 0, w, h));
-    static readonly ID3D11ShaderResourceView[] Null = new ID3D11ShaderResourceView[16]; static readonly ID3D11UnorderedAccessView[] NullU = new ID3D11UnorderedAccessView[4];
+    static readonly ID3D11ShaderResourceView[] Null = new ID3D11ShaderResourceView[10]; static readonly ID3D11UnorderedAccessView[] NullU = new ID3D11UnorderedAccessView[4];
     public void Unbind() { Ctx.PSSetShaderResources(0, Null); Ctx.VSSetShaderResources(0, Null); Ctx.CSSetShaderResources(0, Null); Ctx.CSSetUnorderedAccessViews(0, NullU); }
     /// <summary>Fullscreen triangle.</summary>
     public void Full(ID3D11PixelShader ps, ID3D11RenderTargetView rt, int w, int h, params ID3D11ShaderResourceView[] s) { Ctx.PSSetShaderResources(0, Null); Ctx.OMSetRenderTargets(rt); View(w, h); Ctx.OMSetDepthStencilState(ZOff); Ctx.RSSetState(NoCull); Ctx.IASetInputLayout(null); Ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList); Ctx.VSSetShader(VS("post.hlsl", "FullVS")); Ctx.PSSetShader(ps); if (s.Length > 0) Ctx.PSSetShaderResources(0, s); Ctx.Draw(3, 0); }

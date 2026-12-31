@@ -26,9 +26,9 @@ public sealed class BeatTracker : IDisposable {
     public void Start() { _run = true; _th = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "beat-nn" }; _th.Start(); }
 
     /// <summary>Feed 48 kHz mono in order.</summary>
-    public NoteTracker Notes;
+    public NoteTracker Notes; public ChordTracker Chords;
     public void Feed(ReadOnlySpan<float> mono) {
-        int had = _pcm.Count; _down.Run(mono, _pcm); Notes?.Feed(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_pcm).Slice(had));
+        int had = _pcm.Count; _down.Run(mono, _pcm); { var fresh = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_pcm).Slice(had); Notes?.Feed(fresh); Chords?.Feed(fresh); }
         long next = _melStart + _mel.Count; Span<float> mag = stackalloc float[513];
         while ((next * Hop + NFft / 2) - _pcmStart <= _pcm.Count) {
             int a = (int)(next * Hop - NFft / 2 - _pcmStart);
@@ -58,6 +58,12 @@ public sealed class BeatTracker : IDisposable {
         foreach (var r in res) if (r.Name == "beat") b = r.AsEnumerable<float>().ToArray(); else d = r.AsEnumerable<float>().ToArray();
         LastInferenceMs = sw.Elapsed.TotalMilliseconds; DebugBeat = b;
         var est = Fit(b, d, start); if (est.Period > 0) lock (_lock) if (ser == _serial) Latest = est with { Serial = Latest.Serial + 1 };
+    }
+
+    /// <summary>Beat and downbeat activations for a piece of 22.05 kHz sound that begins half a window before its first frame. Can be called from several threads.</summary>
+    public void Raw(float[] x, int n, float gain, out float[] b, out float[] d) {
+        b = d = null; var t = new DenseTensor<float>(new[] { 1, n, Mels }); var sp = t.Buffer.Span; var fft = new Fft(NFft); Span<float> mag = stackalloc float[513]; double e = 0; for (int f = 0; f < n; f++) { for (int i = 0; i < NFft; i++) { fft.Re[i] = x[f * Hop + i] * _win[i]; fft.Im[i] = 0; } fft.Run(); for (int k = 0; k < 513; k++) mag[k] = MathF.Sqrt(fft.Re[k] * fft.Re[k] + fft.Im[k] * fft.Im[k]) / 32f; for (int m = 0; m < Mels; m++) { float s = 0; for (int k = _lo[m]; k < _hi[m]; k++) s += mag[k] * _fb[m * 513 + k]; sp[f * Mels + m] = s; e += s; } }
+        e /= (double)n * Mels; if (e < 1e-6) return; float g = (float)Math.Clamp(.045 / e, gain * .05, gain * 2.5); for (int i = 0; i < sp.Length; i++) sp[i] = MathF.Log(1 + 1000 * g * sp[i]); using var res = _ort.Run(new[] { NamedOnnxValue.CreateFromTensor("spect", t) }); foreach (var r in res) if (r.Name == "beat") b = r.AsEnumerable<float>().ToArray(); else d = r.AsEnumerable<float>().ToArray();
     }
 
     static double Sig(double x) => 1 / (1 + Math.Exp(-x));

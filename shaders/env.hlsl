@@ -38,6 +38,14 @@ float3 skyAt(float az, float el, float lod) { return grade(skyMove(az, el, lod, 
 static const float FOGL = 8500; static const float3 LIT = float3(.30, .38, .46), LAMP = float3(1, .7, .4);
 float3 grade(float3 t, float az, float el, float lod) { float l = dot(t, float3(.3, .55, .15)) / 1.45; float3 c = lerp(float3(.020, .036, .052), float3(.105, .150, .180), pow(saturate(l * .72), 2.0)); float gap = exp(-(az * az * 3.5 + (el - .26) * (el - .26) * 16)); c += float3(.34, .30, .20) * gap * pow(l, 2.2) * .62; return c; }
 float3 skyAt(float az, float el, float lod) { return grade(skyMove(az, el, lod, .16, 26), az, el, lod); }
+#elif WORLD == 5
+static const float FOGL = 15000; static const float3 LIT = float3(.46, .44, .44), LAMP = float3(1, .52, .18);
+float3 grade(float3 t, float az, float el, float lod) { float l = dot(t, float3(.21, .72, .07)); float s = exp(-(az * az * 1.0 + (el - .10) * (el - .10) * 7)), up = sqrt(saturate(el / 1.2)); float3 h = lerp(lerp(float3(.66, .22, .17), float3(1.30, .56, .15), s), float3(.105, .080, .245), smoothstep(.30, .86, up)); h = lerp(h, float3(1.25, .30, .10), exp(-el * 11) * .45); float lc = l / (1 + .42 * l); return h * pow(lc, 1.30) * lerp(.31, .20, up); }
+float3 skyAt(float az, float el, float lod) { return grade(skyMove(az, el, lod, .024, 70), az, el, lod); }
+#elif WORLD == 6
+static const float FOGL = 5200; static const float3 LIT = float3(.42, .46, .44), LAMP = float3(.30, .65, 1);
+float3 grade(float3 t, float az, float el, float lod) { float l = dot(t, float3(.21, .72, .07)); float3 c = lerp(float3(.0045, .0095, .0125), float3(.060, .098, .092), pow(saturate(l * 1.05), 2.1)); float gap = exp(-(az * az * 3.2 + (el - .42) * (el - .42) * 7)); return c + float3(.17, .27, .205) * gap * pow(min(l, 1.8), 2.0) * .55; }
+float3 skyAt(float az, float el, float lod) { return grade(skyMove(az, el, lod, .055, 44), az, el, lod); }
 #else
 static const float FOGL = 26000; static const float3 LIT = float3(.20, .18, .27), LAMP = float3(1, .66, .34);
 float3 grade(float3 t, float az, float el, float lod) { float3 c = t * .046; float l = dot(c, float3(.3, .55, .15)); c = lerp(l.xxx, c, 1.7); c = max(c, 0) * lerp(float3(1.0, .66, .62), float3(.34, .42, 1.0), smoothstep(.02, .55, el)); c = c / (1 + l * 1.1); return c + float3(.003, .004, .014); }
@@ -45,6 +53,8 @@ float3 skyAt(float az, float el, float lod) { return grade(skyMove(az, el, lod, 
 #endif
 float3 pulseRings(float2 q, float r) { float3 c = 0; float a = atan2(q.x, q.y); [unroll] for (int k = 0; k < 4; k++) { float rr = 1.12 + Rg[k] * 3.4; float w = 13 / (1 + Rg[k] * 1.6); float dash = .35 + .65 * smoothstep(.30, .22, abs(frac(a * 48 / TAU + k * .5) - .5)); c += (GOLD * exp(-pow((r - rr) * w, 2)) * dash + ColA.rgb * exp(-pow((r - rr) * w * .4, 2)) * .22) * Rs[k] * exp(-Rg[k] * 2.6); } return c * smoothstep(.42, .75, Show.x); }
 
+// a loose flock crossing the light: bats that flutter, or ibises that glide
+float flock(float az, float el, float2 mid, float size, float rate, float beat) { float m = 0; [unroll] for (int k = 0; k < 9; k++) { float3 h = h31(k * 4.7 + 1.9); float t = T.x * rate * (.8 + .4 * h.x) + h.y * 9; float2 c = mid + float2((frac(t * .055 + h.z) - .5) * 1.7, .10 * sin(t * .9 + h.x * 20) + (h.y - .5) * .30); float2 q = (float2(az, el) - c) / (size * (.65 + .7 * h.z)); if (abs(q.x) > 1.2 || abs(q.y) > 1.2) continue; float fl = sin(t * beat + h.x * 30), x = abs(q.x); float wing = fl * .55 * x - .35 * x * x * fl + .10 * sin(x * 9) * x; float th = .20 * (1 - x) * (1 - x * .3) + .05; m = max(m, smoothstep(th, th * .6, abs(q.y - wing)) * step(x, 1)); m = max(m, smoothstep(.20, .13, length(q * float2(1, .75)))); } return m; }
 float3 Env(float3 ro, float3 rd) {
     float el = asin(clamp(rd.y, 0, 1)), az = atan2(rd.x, -rd.z); float pa = pixAng(); float ls = max(log2(pa * SKYW / TAU), 0), ll = max(log2(pa * 16384 / TAU), 0); float2 q; float r; disc(rd, q, r); float3 c = skyAt(az, el, ls); float needles = smoothstep(.50, .85, Show.x);
 #if WORLD == 0
@@ -61,6 +71,13 @@ float3 Env(float3 ro, float3 rd) {
         float n = floor(T.z), on = Ev.y * step(.55, h11(n)) + Ev.z; float bx = (h11(n + .3) - .5) * 2.0; float2 s = float2(az, el); float cl = dot(c, 1); float gl = exp(-((az - bx) * (az - bx) * 2.2 + (el - .42) * (el - .42) * 5)); float3 li = float3(.55, .70, 1.0) * gl * cl * cl * 13 * on + lerp(float3(.40, .55, .85), GOLD, .35) * cl * cl * 1.5 * Beat.z * Show.x * vnoise(s * float2(3, 5) + n); c += li / (1 + 2.6 * dot(li, float3(.3, .5, .2))); /* the clouds light up but never bleach out */
         float path = bx + (fbm(float2(el * 9, n)) - .5) * .55 + (vnoise(float2(el * 60, n * 3)) - .5) * .045; float br = path + (el - .30) * (h11(n + .7) - .5) * 2.2 + (vnoise(float2(el * 34, n * 7)) - .5) * .06; float w = max(pa * .8, .0007); float core = w / (abs(az - path) + w * .55), fork = w / (abs(az - br) + w * .55) * step(el, .30) * .55; float3 bc = lerp(float3(.8, .9, 1), GOLDPALE, .55); c += bc * (core * core * 7 + core * .5 + fork * fork * 5 + fork * .25) * on * smoothstep(.62, .45, el) * step(.12, on); }
     c += pulseRings(q, r) * .8;
+#elif WORLD == 5
+    c += stars(float2(az, el), 0) * smoothstep(.45, .90, rd.y) * .55; c += SunCol.rgb * (.24 / (1 + r * r * .42) + .030 * exp(-r * .13)); { float edge = saturate((1 - r) / (pa / SunDir.w) + .5); c = lerp(c, lerp(float3(2.8, .85, .16), float3(3.4, 1.75, .50), saturate(q.y * .5 + .5)) * (1 + .35 * Beat.z * Show.x), edge * .94); } c *= 1 - .80 * flock(az, el, float2(.20, .34), .016, .55, 6);
+    { float ra = atan2(q.x, q.y), ray = pow(saturate(vnoise(float2(ra * 5.0, T.x * .05)) * 1.1 - .15), 2.2) * exp(-r * .10) * smoothstep(1, 3.5, r); c += float3(1, .55, .18) * ray * (.10 + .22 * Lv1.z * Show.x); } c += corona(q, r, GOLD * 1.25) * needles + pulseRings(q, r);
+#elif WORLD == 6
+    { float cl = smoothstep(.30, 1.05, dot(skyTex(az, el, max(ls, 3)), float3(.21, .72, .07))); c += stars(float2(az, el), 0) * (1 - cl) * smoothstep(.15, .5, rd.y) * .30; float edge = saturate((1 - r) / (pa / SunDir.w) + .5); if (edge > 0) { float3 m = MoonT.SampleLevel(Lin, q * float2(-.5, -.5) + .5, max(log2(pa / SunDir.w * 1024), 0)).rgb; float veil = smoothstep(.30, .72, fbm(float2(az * 7 + T.x * .018, el * 15 - T.x * .006))); c = lerp(c, pow(m, 1.35) * float3(.86, 1.0, .84) * 2.3 * lerp(1, .30, veil) + c * .5, edge); } c += SunCol.rgb * (.085 / (1 + r * r * .9) + .024 * exp(-r * .42)); }
+    c *= 1 - .92 * flock(az, el, float2(0, .33), .021, 1.5, 15); { float n = floor(T.z), on = Ev.z; float bx = (h11(n + .3) - .5) * 1.6; c += float3(.35, .60, .75) * exp(-((az - bx) * (az - bx) * 2.4 + (el - .35) * (el - .35) * 6)) * on * .35; } // a silent flash behind the clouds
+    c += pulseRings(q, r) * .6;
 #else
     c += stars(float2(az, el), 0) * smoothstep(.30, .75, rd.y) * .45 * (.4 + .6 * Show.y); { float edge = saturate((1 - r) / (pa / SunDir.w) + .5); if (edge > 0) { float3 n = float3(-q.x, q.y, sqrt(saturate(1 - r * r))); float lit = smoothstep(-.03, .16, dot(n, normalize(float3(.60, -.62, -.42)))); float3 m = MoonT.SampleLevel(Lin, q * float2(-.5, -.5) + .5, max(log2(pa / SunDir.w * 1024), 0)).rgb; c += (m * float3(1, .94, .82) * (lit * 2.8 + .035)) * edge; } c += SunCol.rgb * .05 * exp(-max(r - .8, 0) * .7); } c += corona(q, r, GOLDPALE * 1.1) * needles * .9 + pulseRings(q, r);
 #endif
@@ -73,7 +90,7 @@ float3 Env(float3 ro, float3 rd) {
 #if WORLD == 3
             f = saturate(f + smoothstep(.42, .80, fbm(float2(az * 3.2 + T.x * .03, el * 9 + 7 - T.x * .012))) * (.35 + .55 * smoothstep(.12, .30, el)));
 #endif
-            L = lerp(L, fogc, f); float lamp = -log(max(1 - b.a * .985, .01)); float2 id = floor(uv * float2(16384, 1024) / 6); float tw = .75 + .25 * sin(T.x * (1 + 3 * h21(id)) + h21(id + 5) * 40); town = a * lerp(LAMP, lerp(float3(1, .92, .80), ColA.rgb, step(.8, h21(id + 9)) * .7), h21(id + 2) * .8) * lamp * tw * (.75 + 2.2 * Spec(h21(id + 11) * .8) * Show.x) * (WORLD == 4 ? 1.7 : 1.1); c = lerp(c, L, a); } }
+            L = lerp(L, fogc, f); float lamp = -log(max(1 - b.a * .985, .01)); float2 id = floor(uv * float2(16384, 1024) / 6); float tw = .75 + .25 * sin(T.x * (1 + 3 * h21(id)) + h21(id + 5) * 40); town = a * lerp(LAMP, lerp(float3(1, .92, .80), ColA.rgb, step(.8, h21(id + 9)) * .7), h21(id + 2) * .8) * lamp * tw * (.75 + 2.2 * Spec(h21(id + 11) * .8) * Show.x) * (WORLD == 4 ? 1.7 : WORLD == 5 ? 1.5 : 1.1); c = lerp(c, L, a); } }
     float mist = exp(-el * 42) * (.35 + .65 * fbm(float2(az * 7 + T.x * .010, el * 40 - T.x * .006))); c = lerp(c, fogc * 1.05, mist * (.55 + .30 * Show.y)); return c + town * (1 - .55 * mist); } // lights still shine through the mist
 
 #else
@@ -92,6 +109,7 @@ float3 Env(float3 ro, float3 rd) {
 #endif
 
 float4 PS(V2 i) : SV_Target {
+    [branch] if (Wipe.y != 0 && Wipe.y * wipeAt(i.uv) > .05) return 0; // the other world is shown here
     float2 n = float2(i.uv.x * 2 - 1, 1 - i.uv.y * 2); float3 rd = normalize(CamF.xyz + CamR.xyz * n.x * CamF.w * CamR.w + CamU.xyz * n.y * CamF.w), ro = CamPos.xyz; if (CamPos.w < 0) { ro.y = -ro.y; rd.y = -rd.y; }
 #if WORLD != 2
     if (rd.y < 0) rd.y = -rd.y; // everything below the horizon is covered by water

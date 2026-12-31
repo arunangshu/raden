@@ -21,7 +21,11 @@ Dance motion
 ==============================================================================
 Bandai Namco Research Motiondataset, CC BY-NC 4.0
 https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset
-Changed: retargeted to another skeleton, cut, and retimed to the beat. The licence is in assets\motion\LICENSE-BandaiNamco.txt.
+Changed: retargeted to another skeleton, cut, and retimed to the beat. The licence is in assets\motion\LICENSE-BandaiNamco.txt. This is assets\motion\dance.bin.
+
+DeepDance: Motion capture data of improvised dance (2019), by B. Wallace, K. Nymoen, C. P. Martin and J. Tørresen, CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+Changed: retargeted to another skeleton, cut into phrases, and retimed to the beat. This is assets\motion\moves.bin.
 
 ==============================================================================
 Mood and genre models
@@ -309,6 +313,129 @@ Copyright 2022 Spotify AB
    limitations under the License.
 
 ==============================================================================
+Chord recognition
+==============================================================================
+BTC, "A Bi-Directional Transformer for Musical Chord Recognition" (ISMIR 2019), converted to ONNX. https://github.com/jayg996/BTC-ISMIR19
+
+MIT License
+
+Copyright (c) 2019 Jonggwon Park
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+Finding the voice
+==============================================================================
+Spleeter, the model for vocals, converted to ONNX and made smaller. https://github.com/deezer/spleeter
+Reference: R. Hennequin, A. Khlif, F. Voituret, M. Moussallam, "Spleeter: a fast and efficient music source separation tool with pre-trained models", JOSS 2020.
+
+MIT License
+
+Copyright (c) 2019-present, Deezer SA.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+Splitting a song into instruments
+==============================================================================
+Hybrid Transformer Demucs with six parts (htdemucs_6s), converted to ONNX and made smaller. This is assets\models\parts6.onnx. https://github.com/adefossez/demucs
+Reference: S. Rouard, F. Massa, A. Défossez, "Hybrid Transformers for Music Source Separation", ICASSP 2023.
+
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+DeFormer-S, by Meta FAIR, CC BY-NC 4.0. https://github.com/facebookresearch/DeFormer
+https://creativecommons.org/licenses/by-nc/4.0/
+Changed: converted to ONNX and stored with lower precision. This is assets\models\parts12.onnx.
+Reference: O. Tal, Y. Adi, "DeFormer: Latent-Based Music Source Separation Beyond Four Stems", ICLR.
+
+==============================================================================
+Notes of the single instruments
+==============================================================================
+Piano, guitar and bass: hf_midi_transcription, by Xavier Riley, MIT. https://github.com/xavriley/hf_midi_transcription
+Changed: converted to ONNX, cut in two halves, and stored with lower precision. These are the files assets\models\write_piano, write_guitar and write_bass.
+Reference: X. Riley, S. Dixon, "Reconstructing the Charlie Parker Omnibook using an audio-to-score automatic transcription pipeline", SMC 2024.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Drums: ADTOF, by Mickaël Zehren, Marco Alunno and Paolo Bientinesi, CC BY-NC-SA 4.0. https://github.com/MZehren/ADTOF
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Changed: converted to ONNX, by way of https://github.com/xavriley/ADTOF-pytorch. This is assets\models\write_drums.onnx, which stays under the same licence.
+
+Singing: GAME 1.0 Small, by Team OpenVPI. The model files are under CC BY-NC-SA 4.0, the source code under MIT. https://github.com/openvpi/GAME
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Changed: stored with lower precision. These are the files in assets\models\sing, which stay under the same licence.
+
+==============================================================================
 Skies and textures
 ==============================================================================
 Poly Haven, CC0. https://polyhaven.com
@@ -323,6 +450,112 @@ Landscape elevation
 ==============================================================================
 Terrain Tiles, courtesy of Mapzen. https://registry.opendata.aws/terrain-tiles/
 Sources include SRTM, GMTED2010 and ETOPO1 (U.S. Geological Survey, NASA, NOAA), and ALOS World 3D (JAXA).
+
+==============================================================================
+Fonts
+==============================================================================
+Zen Maru Gothic. Copyright 2021 The Zen Maru Gothic Project Authors (https://github.com/googlefonts/zen-marugothic)
+Noto Sans Egyptian Hieroglyphs, reduced to the few signs that Raden writes; the inscriptions in the Valley of Kings were drawn with it too. Copyright 2022 The Noto Project Authors (https://github.com/notofonts/egyptian-hieroglyphs)
+Both are under the SIL Open Font License, Version 1.1. The licence is in assets\fonts, next to each font.
+
+==============================================================================
+NVorbis
+==============================================================================
+https://github.com/NVorbis/NVorbis
+
+MIT License
+
+Copyright (c) 2020 Andrew Ward
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+Concentus
+==============================================================================
+https://github.com/lostromb/concentus
+
+Copyright (c) by various holding parties, including (but not limited to): 
+Skype Limited, Xiph.Org Foundation, CSIRO, Microsoft Corporation,
+Jean-Marc Valin, Gregory Maxwell, Mark Borgerding, Timothy B. Terriberry,
+Logan Stromberg. All rights are reserved by their respective holders.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of Internet Society, IETF or IETF Trust, nor the
+   names of specific contributors, may be used to endorse or promote
+   products derived from this software without specific prior written
+   permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+This repository and its redistributable packages contain independently compiled
+versions of the Opus C reference library, which is maintained by Xiph.org and the
+Opus open-source contributors. The source code for these libraries is freely available
+at https://gitlab.xiph.org/xiph/opus/-/tags/v1.5.2, and all binaries are being
+redistributed to you under the same terms of the general Opus license dictated above.
+
+==============================================================================
+Concentus.OggFile
+==============================================================================
+https://github.com/lostromb/concentus.oggfile
+
+Concentus.OggFile is based on a fork of the NVorbis library (https://github.com/NVorbis/NVorbis)
+
+﻿MIT License
+
+Copyright (c) 2020 Andrew Ward and Logan Stromberg
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ==============================================================================
 Vortice.Windows
@@ -445,6 +678,42 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+==============================================================================
+DirectML
+==============================================================================
+© Microsoft Corporation, under the Microsoft Software License Terms for DirectML. https://www.nuget.org/packages/Microsoft.AI.DirectML
+Its licence and notices are in the licenses folder of an installed copy.
+
+==============================================================================
+shazam-for-real
+==============================================================================
+The fingerprint in src/Audio/Shazam.cs follows this program. https://github.com/AlekseyMartynov/shazam-for-real
+Shazam is a service and a trademark of Apple Inc. Raden is not made or endorsed by Apple.
+
+ISC License
+
+Copyright (c) Aleksey Martynov
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+==============================================================================
+yt-dlp, FFmpeg and Deno
+==============================================================================
+These programs are not part of Raden. Raden fetches them from their makers when you download a song for the first time, and starts them as programs of their own. Copies that are already installed on the computer are used instead.
+yt-dlp, public domain (The Unlicense). https://github.com/yt-dlp/yt-dlp
+FFmpeg, LGPL 2.1 or later, builds by BtbN. https://ffmpeg.org  https://github.com/BtbN/FFmpeg-Builds
+Deno, MIT. https://github.com/denoland/deno
 
 ==============================================================================
 .NET

@@ -14,11 +14,11 @@ public static class Dds {
 
 /// <summary>The photographed skies and baked landscapes. The first world shown is loaded at once, the others follow in the background.</summary>
 public sealed class Scenery {
-    static readonly string[] Names = { "kagami", "higan", null, "arashi", "hanabi" }; readonly Gpu G; readonly string _dir; readonly Task<Tex[]>[] _w = new Task<Tex[]>[5]; readonly Tex[] _common;
-    public Scenery(Gpu g, string assets, int first) { G = g; _dir = Path.Combine(assets, "world"); _common = new[] { "moon", "waves", "caustic", "pebble", "pebble_n", "rock", "rock_n" }.AsParallel().AsOrdered().Select(n => Dds.Load(g, Path.Combine(_dir, n + ".dds"))).ToArray(); Get(first); _ = Task.Run(async () => { for (int i = 0; i < 5; i++) await Start(i); }); }
+    static readonly string[] Names = { "kagami", "higan", null, "arashi", "hanabi", "giza", "osore" }; readonly Gpu G; readonly string _dir; readonly Task<Tex[]>[] _w = new Task<Tex[]>[7]; readonly Tex[] _common;
+    public Scenery(Gpu g, string assets, int first) { G = g; _dir = Path.Combine(assets, "world"); _common = new[] { "moon", "waves", "caustic", "pebble", "pebble_n", "rock", "rock_n", "sand", "sand_n", "signs" }.AsParallel().AsOrdered().Select(n => Dds.Load(g, Path.Combine(_dir, n + ".dds"))).ToArray(); Get(first); _ = Task.Run(async () => { for (int i = 0; i < 7; i++) await Start(i); }); }
     Task<Tex[]> Start(int i) { lock (_w) return _w[i] ??= Task.Run(() => Names[i] == null ? null : new[] { "sky_" + Names[i], Names[i] + "_a", Names[i] + "_b" }.AsParallel().AsOrdered().Select(n => Dds.Load(G, Path.Combine(_dir, n + ".dds"))).ToArray()); }
     Tex[] Get(int i) => Start(i).GetAwaiter().GetResult();
-    int _cur = -1; readonly ID3D11ShaderResourceView[] _s = new ID3D11ShaderResourceView[10];
-    /// <summary>Views for registers t16 to t25.</summary>
-    public ID3D11ShaderResourceView[] Views(int world) { if (world != _cur) { _cur = world; var t = Get(world); for (int i = 0; i < 3; i++) _s[i] = t?[i].S; for (int i = 0; i < 7; i++) _s[3 + i] = _common[i].S; } return _s; }
+    int _cur = -1; readonly ID3D11ShaderResourceView[] _s = new ID3D11ShaderResourceView[11];
+    /// <summary>Views for registers t16 to t26.</summary>
+    public ID3D11ShaderResourceView[] Views(int world) { if (world != _cur) { _cur = world; var t = Get(world); for (int i = 0; i < 3; i++) _s[i] = t?[i].S; for (int i = 0; i < 7; i++) _s[3 + i] = _common[world == 5 && (i == 3 || i == 4) ? i + 4 : i].S; _s[10] = _common[9].S; } return _s; }
 }

@@ -16,11 +16,16 @@ static const float WIND = .030; static const float3 DEEP = float3(.0030, .0105, 
 static const float WIND = .034; static const float3 DEEP = float3(.0190, .0080, .0110), GLINT = float3(1, .42, .13) * 2.2;
 #elif WORLD == 3
 static const float WIND = .088; static const float3 DEEP = float3(.0050, .0125, .0160), GLINT = float3(.8, .85, .75) * .5;
+#elif WORLD == 5
+static const float WIND = .024; static const float3 DEEP = float3(.0240, .0135, .0120), GLINT = float3(1, .52, .16) * 2.2;
+#elif WORLD == 6
+static const float WIND = .013; static const float3 DEEP = float3(.0022, .0062, .0066), GLINT = float3(.72, .95, .84) * .8;
 #else
 static const float WIND = .030; static const float3 DEEP = float3(.0070, .0080, .0180), GLINT = float3(1, .62, .34) * .8;
 #endif
 float2 drops(float2 p, float t, float cell) { float2 s = 0; float2 g = p / cell, i0 = floor(g); [unroll] for (int y = -1; y <= 1; y++) [unroll] for (int x = -1; x <= 1; x++) { float2 i = i0 + float2(x, y); float2 h = h22(i + 7.7); float ph = t * (1.1 + .6 * h.x) + h.y * 7; float2 c = i + .5 + (h22(i + floor(ph) * 3.1) - .5) * .8, d = g - c; float r = length(d), f = frac(ph); float w = (r - f * .95) * 17; s += d / max(r, .02) * sin(w) * exp(-w * w * .16) * (1 - f) * (1 - f); } return s; } // rings of falling rain
 float4 PS(VO i) : SV_Target {
+    [branch] if (Wipe.y != 0 && Wipe.y * wipeAt(i.p.xy * Res.zw) > 0) return 0;
     float3 v = CamPos.xyz - i.w; float dist = length(v); v /= dist; float2 xz = i.w.xz; float t = T.x; float2 hv = xz - Hero.xz; float hr = length(hv);
     // ripples she makes, from the simulation
     float e = SIM / 512.0; float2 g = float2(simH(xz + float2(e, 0)) - simH(xz - float2(e, 0)), simH(xz + float2(0, e)) - simH(xz - float2(0, e))) / (2 * e); float2 uv = xz / SIM; float edge = smoothstep(.5, .40, max(abs(uv.x), abs(uv.y))); g *= edge;
@@ -49,6 +54,7 @@ float4 PS(VO i) : SV_Target {
     float fog = 1 - exp(-pow(dist * .0075, 1.5)); float3 air = Mirror.SampleLevel(Lin, saturate(suv + float2(0, .004)), 4.2).rgb; c = lerp(c, air, fog * .85); return float4(c, 1); }
 #else // ---- the shell palace keeps its floor of lacquer
 float4 PS(VO i) : SV_Target {
+    [branch] if (Wipe.y != 0 && Wipe.y * wipeAt(i.p.xy * Res.zw) > 0) return 0;
     float3 v = CamPos.xyz - i.w; float dist = length(v); v /= dist;
     clip(EnvT.SampleLevel(Pnt, i.p.xy * Res.zw, 0).a * 1.01 + .05 - dist); // walls and pillars stand in front
     float2 xz = i.w.xz; float e = SIM / 512.0; float2 g = float2(simH(xz + float2(e, 0)) - simH(xz - float2(e, 0)), simH(xz + float2(0, e)) - simH(xz - float2(0, e))) / (2 * e); float2 uv = xz / SIM; float edge = smoothstep(.5, .40, max(abs(uv.x), abs(uv.y))); g *= edge;

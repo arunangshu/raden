@@ -4,7 +4,9 @@
 
 A music visualiser for Windows. It listens to whatever your computer is playing, your microphone, or both. It finds the tempo by itself, transcribes the notes, reads the mood, and has Hatsune Miku dance to the result.
 
-Raden is the Japanese craft of inlaying mother-of-pearl into black lacquer, and the look follows from it: dark water, gold dust, and shell that changes colour with the angle. Four of the five scenes are real places in Japan, built from elevation data.
+Raden is the Japanese craft of inlaying mother-of-pearl into black lacquer, and the look follows from it: dark water, gold dust, and shell that changes colour with the angle. Six of the seven scenes are real places, built from elevation data.
+
+It can also play your own music and video files, with the chords worked out beforehand, take a song apart and show the notes of every instrument, fetch songs from a link, and record what the computer plays.
 
 ## Install
 
@@ -12,7 +14,7 @@ Download **Raden-Setup** from [Releases](https://github.com/arunangshu/raden/rel
 
 - Administrators get Program Files and are asked for permission once. Everyone else gets their own folder without a password. You can choose another folder in both cases.
 - The installer is not signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
-- You need 64-bit Windows 10 (version 2004) or 11, a graphics card with DirectX 11, and about 550 MB of disk space.
+- You need 64-bit Windows 10 (version 2004) or 11, a graphics card with DirectX 11, and about 1 GB of disk space.
 
 Then play music in Spotify, a browser or anything else, and start Raden. It always opens in full screen, with the echo dancers on and the readout visible. Press Esc for a window.
 
@@ -27,12 +29,12 @@ Move the mouse to see the menu. It hides by itself after a moment, or straight a
 | Snare | Sparks leaving Miku's outline, fans of light at the sides |
 | Energy | How much is on stage: fireworks, fountains and sparks for energetic songs, or mist, stars and still water for calm ones |
 | Notes | Every transcribed note rises as an inlay behind her. Left is low, right is high, and related notes get related colours |
-| Chord | Colour of the shell |
-| Eight frequency bands | One bean cat each. They jump when their band jumps |
+| Chord | Colour of the shell. Chord names change on the beat |
+| Eight frequency bands | One bean cat each. They jump when their band jumps, and their faces follow the mood |
 | Full spectrum | The needles around the moon, the lights of the towns |
-| Singing | Miku's mouth follows the vowels |
+| Singing | Miku's mouth follows the vowels. It stays closed while there is only music |
 | Drop | Gold burst, star eyes, and four glass echoes that dance slightly behind her |
-| Mood | Chooses the scene, her expression and the way she moves |
+| Mood | Chooses the scene, her expression and the way she moves. The strongest mood is named in the readout |
 | Cover art | Tints the accent colour |
 
 In sad and calm songs the beat effects are replaced by one soft ring every second slow beat and a faint glow that breathes at the edges.
@@ -42,54 +44,152 @@ In sad and calm songs the beat effects are replaced by one soft ring every secon
 | Style | Chosen for |
 | --- | --- |
 | Dance | Most songs with a beat |
+| Groove | Hip hop, funk, soul, reggae |
 | Rock | Rock and metal with high energy |
-| Ballad | Sad songs. Slow and sung to the listener |
+| Ballad | Sad, quiet songs. Slow and sung to the listener |
+| Lyric | Sad songs with a beat, whatever the genre |
 | Tender | Calm and gentle songs |
 | Waltz | Gentler songs in three |
+| Royal | Grand, ancient, epic music |
+| Haunted | Dark and uncanny music |
 
-Ballad and Tender move at half the counted tempo when the count is fast, and the readout then shows the slower number.
+Dance, Groove and Lyric are put together while the song plays. She has a store of short phrases danced by real people, and Raden picks each next one by energy, by how well it joins the last, and by how long ago she did it. So a song never gets the same dance twice. The other styles are poses and gestures written for her, joined in the same way. In a long song she also changes to a second style that suits the mood, then back.
+
+Ballad, Tender and the other slow styles move at half the counted tempo when the count is fast, and the readout then shows the slower number.
 
 The style follows the mood, genre and metre once the reading is steady, which takes several seconds. If it picks wrong, choose one in the menu or press M.
 
-## The five scenes
+## The seven scenes
 
 | Key | Scene | Place | Suits |
 | --- | --- | --- | --- |
-| 1 | 鏡湖 Kagami, Moonlit Lake | Mount Fuji across Lake Kawaguchi | Calm |
-| 2 | 彼岸 Higan, Spider Lilies | Northern Alps at dusk | Melancholic |
-| 3 | 貝殿 Kaiden, Shell Palace | Imaginary, a hall inside a shell | Epic |
+| 1 | 鏡湖 Kagami, Moonlit Lake | Mount Fuji across Lake Kawaguchi | Calm, sad, happy |
+| 2 | 彼岸 Higan, Spider Lilies | Northern Alps at dusk | Melancholic, happy |
+| 3 | 貝殿 Kaiden, Shell Palace | Imaginary, a hall inside a shell | Epic, happy |
 | 4 | 金嵐 Arashi, Golden Storm | Hotaka peaks | Aggressive, party |
-| 5 | 花火 Hanabi, Festival Night | Lake Suwa | Happy |
+| 5 | 花火 Hanabi, Festival Night | Lake Suwa | Happy, party |
+| 6 | 𓅜𓐍𓏏𓈀 Akhet, Valley of Kings | The pyramids of Giza | Grand and ancient |
+| 7 | 幽谷 Yukoku, Haunted Lake | Mount Osore | Dark and uncanny |
 
 The mountains have the shape of the real ones, with their height exaggerated in places. Flowers, lanterns, rocks and sky are added.
 
+The columns in the Valley of Kings carry real Egyptian: a royal line with Miku's name in the ring, the refrain "make a beautiful day" from the old banquet songs, and wishes for life, prosperity and health. *Akhet* means horizon, and also the tomb of a king. It is part of the ancient name of the Great Pyramid.
+
 Press 0 to let the mood choose. Scenes change at a new section, at a drop, or when the mood has clearly shifted. Except at a drop, the change waits for the next bar line.
+
+## Playing a file
+
+Choose **Upload** under Listen to, press U, or drop a file on the window. Raden plays MP3, M4A, FLAC, OGG, Opus, WAV, WMA and most videos (MP4, MKV, WebM, AVI).
+
+- Raden reads the whole song first, so chords and beats are exact and appear in time. The next chords are shown on the wave.
+- Drag on the wave to move. Pull the mouse up or down while dragging for finer steps.
+- **Speed** and **Scale** in the readout have − and + on both sides. Scale moves the music in half tones, up to an octave each way. Speed goes from half to double. Speed leaves the pitch alone, and pitch leaves the speed alone. Hold a button to keep going, and use ↺ to go back.
+
+## The orchestra: every instrument by itself
+
+![The orchestra in the large view: falling notes on piano keys and a guitar neck, a kitten playing drums, and a violin](installer/img/orchestra.jpg)
+
+Press **Split** in the player, or O. Raden takes the song apart, gives every instrument a seat and writes down what it plays, while the music goes on.
+
+| Way | Players | Time for a song of four minutes | Needs |
+| --- | --- | --- | --- |
+| Quick | Voice, piano, guitar, bass, drums, others | About half a minute on a fast graphics card, some minutes on a processor alone | Nothing special |
+| Fine | Also strings, winds, keys, bells, sitar, acoustic and electric guitar apart | About six minutes | A graphics card with 12 GB |
+
+- **Listen:** each player has a headphone that works like a checkbox. Only the ticked ones play. When none is ticked, all of them play. Rest the mouse on a player to change its volume.
+- **Watch:** ticking a headphone also opens an animation of that instrument, with the notes arriving as they are played. To open one without changing the sound, click the picture of the player.
+- **Large:** the button to the left of the close button, or F, makes the orchestra fill the window. The dance scene then lies blurred behind it and is drawn very small, which leaves the graphics card free. Up to four animations fit side by side there, and two in the small box.
+- **Letters:** each note is a letter, and the dashes behind it show how long it lasts, one for every half beat. A letter without a line is in the middle octave, so C is C4. One line above is an octave higher, two lines below are two octaves lower.
+- **Staff:** the same notes on a staff. Guitar and bass are written an octave higher than they sound, as usual.
+- Turn the wheel over the notes to zoom, and click in the lines of notes to jump there. The notes follow the pitch and the speed you have chosen.
+- **Save** one instrument or all of them as MP3, M4A, FLAC, WAV or WMA, or the notes as a MIDI file for a notation program.
+
+| Instrument | Animation |
+| --- | --- |
+| Piano, keys | A keyboard, and notes that fall on the keys |
+| Guitars, bass, sitar | The neck, and notes that fall on the right string and fret |
+| Drums | A kitten behind a drum kit, whose sticks land with the music |
+| Voice | A kitten that sings its way along the melody |
+| Winds | Pan pipes that breathe leaves |
+| Strings | A violin with a string for every tone, and a bow |
+| Bells | A glockenspiel with two mallets |
+| Others | Stars that fall into a pond |
+| Effects | Northern lights that follow the loudness |
+
+The notes are written by neural networks and are not free of mistakes. Clear single instruments come out best, and distorted guitars and dense chords worst. Which string and fret a guitarist really used cannot be heard, so Raden picks a comfortable fingering.
+
+## What Raden keeps
+
+Raden remembers every file of more than 20 seconds that you play: beats, chords, key, mood, and the split instruments as FLAC files. The next time, all of it is there at once. It lies in `Raden\Library` inside your Downloads folder, one folder for each song. Raden knows a song by its sound, so you can rename the file, move it or change its tags.
+
+There is no size limit. **Manage storage** in the menu shows what each song takes and deletes one song, all splits, or everything. The song files themselves are never touched. Removing Raden from Windows leaves the library in place.
+
+## Songs from a link
+
+Choose **Link** under Listen to, press Ctrl + V with a link, or drop it on the window. For YouTube and most other sites you choose video (MP4, up to 720p) or audio only (MP3). For Spotify and similar sites Raden reads only the title and shows matching videos to choose from. While the computer plays a song, the download button in the panel at the bottom left does the same for that song.
+
+You choose the place in the normal Windows save window. Raden then downloads the file and plays it. The first time, it fetches [yt-dlp](https://github.com/yt-dlp/yt-dlp), and FFmpeg and Deno if they are missing. Most songs need no sign-in. If YouTube insists on one, Raden says so and shows the steps for making a cookie file, which it stores encrypted for your Windows account. Such a sign-in wears out after a while. Raden notices this and asks for a new one.
+
+Please download only what you are allowed to, for personal use.
+
+## Computer sound: controls and recording
+
+While Raden listens to the computer, the panel at the bottom left controls the app that plays, such as Spotify or a browser: play, pause, next, previous, position and volume. Buttons that the app does not offer stay hidden.
+
+**Record** saves what Raden hears, from the computer, the microphone or both. You can pause and go on. Stop opens the normal Windows save window, with MP3 as the default and M4A, FLAC, WAV and WMA to choose from. The first folder is `Raden` inside your Downloads folder. Title, artist, album and cover are written into the file when the player tells Windows about them. Windows Explorer does not show covers in WAV files.
+
+### Song names from the microphone
+
+Windows cannot say what a loudspeaker in the room is playing. Choose **Mic**, then **Which Song is This?**, and agree to use Shazam for personal, non-commercial purposes only. Raden asks for this once. From then on Raden finds the names by itself, until you choose **Without names** in the menu. It shows title, artist, cover and the place in the song, and a recording gets them too. A name usually appears after five to ten seconds.
+
+Raden asks again by itself when music starts after a pause, when the song should be over, and every 15 to 30 seconds in between, because a DJ leaves no pause. The round arrow beside the title, or N, asks at once. The arrow down looks for the song on YouTube.
+
+Only a fingerprint leaves the computer: the loudest points of the spectrum, about 700 bytes. The sound itself is never sent, and Shazam gets a new random number instead of an identity at every start. It does see your internet address, like every website.
+
+Raden is not made or endorsed by Shazam or Apple. It uses the service in an unofficial way, so it may stop working one day. Shazam is for personal, non-commercial use.
+
+Please record only what you are allowed to.
 
 ## Keys
 
 | Key | Action |
 | --- | --- |
 | F11, double-click | Full screen |
-| Esc | Leave full screen |
+| Esc | Close the orchestra, or leave full screen |
 | Drag, mouse wheel | Look around, zoom |
-| Space | Next camera shot |
-| 1 to 5, 0 | Pick a scene, or automatic |
+| V | Next camera shot |
+| 1 to 7, 0 | Pick a scene, or automatic |
 | M | Choose her moves, or automatic |
 | Click the scene, Tab | Hide or show the menu |
 | S | Computer, microphone, or both |
+| N | Microphone: which song is this? |
 | T | Keep the echo dancers on stage |
 | C | Show or hide the cats |
-| Left, Right | Shift the timing by 10 ms |
 | R | Find the beat again |
 | I | Keep the readout visible |
 | P | Save a picture to Pictures\Raden |
 | H | Help and credits |
+| Space | Play and pause |
+| Ctrl + Left, Right | Previous, next song. In a file: bar by bar |
+| Up, Down | Volume |
+| U, Ctrl + O | Play a file |
+| Ctrl + V, Ctrl + L | Open a link |
+| D | Download the song that the computer plays |
+| O | In a file: the orchestra |
+| F | In the orchestra: fill the window, or small again |
+| + − | In a file: half a tone higher, lower |
+| , . | In a file: slower, faster |
+| Left, Right | In a file: 5 seconds, with Shift 1 second. Otherwise: shift the timing by 10 ms |
+| Home, L | In a file: to the start, repeat |
+| Ctrl + R, Ctrl + S | Record or pause, stop and save |
 
 ## Tempo
 
 You never type in a BPM. A neural network listens to the last 20 seconds about once a second and measures where the beats are. An internal clock runs between measurements and is pulled towards each new one, in both speed and position. If the first estimate is off by one BPM, the clock corrects itself instead of drifting.
 
-If the picture is early or late compared with what you hear, shift it with the arrow keys. The setting is remembered for each audio device. Bluetooth output gets 170 ms added automatically.
+If the picture is early or late compared with what you hear, shift it with the arrow keys, or under Timing in the menu. The setting is remembered for each audio device. Bluetooth output gets 170 ms added automatically.
+
+A microphone has a timing of its own for each screen. A television shows every picture a little late. It holds back its own sound by the same time, but not the music in your room. So with a microphone Raden shows the beat ahead: by 200 ms on a television, and by 60 ms on a smaller screen. **Measure** next to Timing finds the exact value: Raden plays six short sounds through the loudspeakers and listens for them. This is right when the sound comes from the screen itself.
 
 Music without a steady pulse, such as a freely played orchestra piece, can take longer to lock or give a wrong tempo.
 
@@ -116,11 +216,11 @@ Raden contains flashes, fast motion and sudden bright bursts, mostly on drops. I
 ## If something is wrong
 
 - **Nothing moves:** check that the sound goes to the default Windows output. The active device is shown under the controls.
-- **The microphone does nothing:** allow desktop apps to use it in Windows Settings, under Privacy, Microphone.
+- **The microphone does nothing:** allow desktop apps to use it in Windows Settings, under Privacy, Microphone. A quiet microphone is no problem, because Raden raises its level by itself.
 - **It is slow:** choose Low under Quality in the menu.
 - **It stopped:** the log is `%LOCALAPPDATA%\Raden\raden.log`.
 
-All analysis runs on this computer. No sound is recorded or sent anywhere.
+All analysis runs on this computer, also the splitting. Raden uses the internet only when you search for a song, download one, check a sign-in, or let Shazam name what the microphone hears. Nothing is recorded unless you press Record.
 
 ## Build it yourself
 
@@ -138,7 +238,7 @@ The Miku model is not in the repository. The first time you start your own build
 To build the installer you also need [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer and the Visual Studio 2022 Build Tools with C++. Put the model in `assets\miku`: the `.pmx` file renamed to `miku.pmx`, `Read_Me.txt`, and the `tex` folder. Then run:
 
 ```
-powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version 1.0.0
+powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version 1.1.0
 ```
 
 The result is in `dist`. The model's terms allow it inside a fan-made game, so please do not sell a build or use one commercially.
@@ -151,13 +251,20 @@ The MIT licence does not cover the work of other people that Raden uses, which i
 
 - **Model: RIDEREX式 初音ミク改変**, by [RIDEREX](https://www.youtube.com/@RIDEREX). The cat ears and tail are additions made by this program. The model's terms do not allow passing on the model data by itself, so it is not in this repository, and the installer carries it only as part of the app. They also rule out commercial use, NFTs and AI training. An installed copy has the full terms in `assets\miku-terms.txt`.
 - **Hatsune Miku** © Crypton Future Media, INC. [www.piapro.net](https://www.piapro.net). Raden is a fan work and is not made or endorsed by them.
-- **Dance motion:** [Bandai Namco Research Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset), CC BY-NC 4.0. Retargeted and retimed to the beat.
+- **Dance motion:** [Bandai Namco Research Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset), CC BY-NC 4.0, and DeepDance: Motion capture data of improvised dance (2019) by B. Wallace, K. Nymoen, C. P. Martin and J. Tørresen, CC BY 4.0. Both retargeted, cut and retimed to the beat.
 - **Beat tracking:** [Beat This!](https://github.com/CPJKU/beat_this), CPJKU, MIT.
 - **Notes:** [Basic Pitch](https://github.com/spotify/basic-pitch), Spotify, Apache 2.0.
+- **Splitting a song:** [Demucs](https://github.com/adefossez/demucs), Meta, MIT, and [DeFormer](https://github.com/facebookresearch/DeFormer), Meta FAIR, CC BY-NC 4.0.
+- **Notes of single instruments:** [hf_midi_transcription](https://github.com/xavriley/hf_midi_transcription), Xavier Riley, MIT; [ADTOF](https://github.com/MZehren/ADTOF) for drums, M. Zehren and others, and [GAME](https://github.com/openvpi/GAME) for singing, Team OpenVPI, both CC BY-NC-SA 4.0. All converted to ONNX and made smaller.
+- **Chords:** [BTC](https://github.com/jayg996/BTC-ISMIR19), Jonggwon Park and others, MIT.
+- **Finding the voice:** [Spleeter](https://github.com/deezer/spleeter), Deezer, MIT.
+- **Song names:** Shazam, an Apple service. The fingerprint follows [shazam-for-real](https://github.com/AlekseyMartynov/shazam-for-real) by Aleksey Martynov, ISC.
 - **Mood and genre:** [Essentia models](https://essentia.upf.edu/models.html), Music Technology Group, UPF, for non-commercial use, files unchanged.
 - **Skies and textures:** [Poly Haven](https://polyhaven.com), CC0.
 - **Moon:** NASA's Scientific Visualization Studio, from Lunar Reconnaissance Orbiter Camera data.
 - **Landscape elevation:** [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), courtesy of Mapzen. Sources include SRTM, GMTED2010 and ETOPO1, and ALOS World 3D by JAXA.
-- **Libraries:** .NET, Vortice.Windows, NAudio and ONNX Runtime, all MIT.
+- **Fonts:** [Zen Maru Gothic](https://fonts.google.com/specimen/Zen+Maru+Gothic) and [Noto Sans Egyptian Hieroglyphs](https://github.com/notofonts/egyptian-hieroglyphs), both SIL Open Font License 1.1.
+- **Libraries:** .NET, Vortice.Windows, NAudio, NVorbis, Concentus.OggFile and ONNX Runtime, all MIT, Concentus, BSD, and DirectML, Microsoft.
+- **Downloads:** [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and [Deno](https://deno.com), which are fetched from their makers when needed and are not part of Raden.
 
 All licence texts are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

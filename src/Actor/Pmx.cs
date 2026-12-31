@@ -2,7 +2,8 @@ using System.Numerics;
 using System.Text;
 namespace Raden.Actor;
 
-public struct Vtx { public Vector3 P; public Vector3 N; public Vector2 UV; public float Edge; public int B0, B1, B2, B3; public float W0, W1, W2, W3; }
+public struct Vtx { public Vector3 P; public Vector3 N; public Vector2 UV; public float Edge; public int B0, B1, B2, B3; public float W0, W1, W2, W3; /// <summary>How open this place is to light from all around, 0..1.</summary>
+    public float Open; }
 public sealed class Mat { public string Name; public Vector4 Diffuse; public Vector3 Ambient; public int Flags, Tex, Toon; public Vector4 EdgeCol; public float EdgeSize; public int Start, Count; }
 public sealed class Bone { public string Name; public Vector3 Pos; public int Parent, Layer, Flags, AppendTo = -1; public float AppendRatio; }
 public sealed class Morph { public string Name; public int Type; public int[] Idx; public Vector3[] Off; public (int m, float w)[] Group; public (int bone, Vector3 t, Quaternion r)[] Bones; public (int mat, int op, Vector4 dif)[] Mats; }

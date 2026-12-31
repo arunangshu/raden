@@ -4,12 +4,17 @@ Model: RIDEREX式 初音ミク改変, by RIDEREX (youtube.com/@RIDEREX), with ca
 
 Hatsune Miku © Crypton Future Media, INC. www.piapro.net. Raden is not made or endorsed by Crypton Future Media.
 
-Dance motion: Bandai Namco Research Motiondataset, CC BY-NC 4.0, retimed to the beat.
+Dance motion: Bandai Namco Research Motiondataset, CC BY-NC 4.0, and DeepDance (B. Wallace and others, 2019), CC BY 4.0, both retimed to the beat.
 Mood and genre: Essentia models, Music Technology Group, UPF, CC BY-NC.
-Beat tracking: Beat This!, CPJKU, MIT.
+Beat tracking: Beat This!, CPJKU, MIT. Chords: BTC, Jonggwon Park and others, MIT. Finding the voice: Spleeter, Deezer, MIT.
 Notes: Basic Pitch, Spotify, Apache 2.0.
+Splitting a song: Demucs, Meta, MIT, and DeFormer, Meta FAIR, CC BY-NC 4.0.
+Notes of single instruments: hf_midi_transcription by Xavier Riley, MIT. ADTOF by M. Zehren and others, and GAME by Team OpenVPI, both CC BY-NC-SA 4.0.
 Skies and textures: Poly Haven, CC0. Moon: NASA SVS, LROC.
 Landscape elevation: Terrain Tiles, courtesy of Mapzen.
-Libraries: .NET, Vortice.Windows, NAudio and ONNX Runtime, MIT.
+Fonts: Zen Maru Gothic and Noto Sans Egyptian Hieroglyphs, OFL 1.1.
+Libraries: .NET, Vortice.Windows, NAudio, NVorbis, Concentus.OggFile and ONNX Runtime, MIT. Concentus, BSD. DirectML, Microsoft.
+Song names: Shazam, used in an unofficial way; Raden is not made or endorsed by Shazam or Apple. Fingerprint after shazam-for-real by Aleksey Martynov, ISC.
+Downloads: yt-dlp, FFmpeg and Deno. They are not part of this installer; Raden fetches them from their makers when you first download a song.
 
 The full licences are installed with the app, in THIRD-PARTY-NOTICES.txt.

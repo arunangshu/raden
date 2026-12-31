@@ -20,9 +20,11 @@ cbuffer Frame : register(b0) {
     float4 Show;     // how much show the music calls for 0..1, calm 0..1, light of the fireworks, slow felt pulse
     float4 Rg, Rs;   // rings of light on the water: age in seconds and strength
     float4 Edge;     // picture frame: kick, snare, bar, breath
+    float4 Wipe;     // change of world: progress, and which side this picture shows (-1 old, 1 new, 0 everything)
+    float4 Old;      // the old picture: blur strength, focus distance, exposure
 };
 // photographic worlds: sky (upper half of the sphere), landscape colour + coverage, landscape distance / flash light / altitude / town lights
-Texture2D SkyT : register(t16); Texture2D LandA : register(t17); Texture2D LandB : register(t18); Texture2D MoonT : register(t19); Texture2D WavT : register(t20); Texture2D<float> CausT : register(t21); Texture2D PebT : register(t22); Texture2D PebN : register(t23); Texture2D RockT : register(t24); Texture2D RockN : register(t25);
+Texture2D SkyT : register(t16); Texture2D LandA : register(t17); Texture2D LandB : register(t18); Texture2D MoonT : register(t19); Texture2D WavT : register(t20); Texture2D<float> CausT : register(t21); Texture2D PebT : register(t22); Texture2D PebN : register(t23); Texture2D RockT : register(t24); Texture2D RockN : register(t25); Texture2D<float> SignT : register(t26);
 SamplerState Pan : register(s5); // wraps around the horizon, clamps up and down
 Texture2D<float> SpecTex : register(t10);   // 128 bands x 256 history (row 0 = now)
 Texture2D<float2> WaveTex : register(t11);
@@ -39,6 +41,9 @@ float h31f(float3 p) { p = frac(p * .1031); p += dot(p, p.zyx + 31.32); return f
 float vnoise(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(h21(i), h21(i + float2(1, 0)), f.x), lerp(h21(i + float2(0, 1)), h21(i + 1), f.x), f.y); }
 float vnoise3(float3 p) { float3 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(lerp(h31f(i), h31f(i + float3(1, 0, 0)), f.x), lerp(h31f(i + float3(0, 1, 0)), h31f(i + float3(1, 1, 0)), f.x), f.y), lerp(lerp(h31f(i + float3(0, 0, 1)), h31f(i + float3(1, 0, 1)), f.x), lerp(h31f(i + float3(0, 1, 1)), h31f(i + 1), f.x), f.y), f.z); }
 float fbm(float2 p) { float a = .5, s = 0; for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = mul(p, float2x2(1.6, 1.2, -1.2, 1.6)); a *= .5; } return s; }
+// where the gold dust has eaten through the old picture: above 0 still the old world, below 0 the new one
+Texture2D<float> DustT : register(t13); float wipeMap(float2 uv) { float2 p = (uv - .5) * float2(Res.x * Res.w, 1); return fbm(p * 3.2 + 3) * .55 + length(p) * .42 + fbm(p * 17) * .10; }
+float wipeAt(float2 uv) { return DustT.SampleLevel(Lin, uv, 0) - (Wipe.x * .86 + .12); }
 float fbm3(float3 p) { float a = .5, s = 0; for (int i = 0; i < 4; i++) { s += a * vnoise3(p); p = p.yzx * 2.03 + 1.7; a *= .5; } return s; }
 float2x2 rot(float a) { float c = cos(a), s = sin(a); return float2x2(c, s, -s, c); }
 float Spec(float x) { return SpecTex.SampleLevel(Lin, float2(saturate(x), .5 / 256), 0); }

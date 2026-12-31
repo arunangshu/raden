@@ -35,12 +35,12 @@ public struct Biquad {
     public float Run(float x) { float y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y; }
 }
 
-/// <summary>48 kHz -> 22.05 kHz polyphase windowed-sinc resampler (ratio 147/320).</summary>
+/// <summary>Polyphase windowed-sinc resampler from 48 kHz: 147/320 gives 22.05 kHz, 147/160 gives 44.1 kHz.</summary>
 public sealed class Down22 {
-    const int L = 147, M = 320, Taps = 48;
+    const int L = 147, Taps = 48; readonly int M;
     readonly float[] _h = new float[L * Taps]; readonly float[] _buf = new float[8192]; int _n; int _phase;
-    public Down22() {
-        double fc = 0.94 * 22050 / 48000 / 2;
+    public Down22(int m = 320) {
+        M = m; double fc = 0.94 * L / M / 2;
         for (int p = 0; p < L; p++) {
             double sum = 0;
             for (int k = 0; k < Taps; k++) {

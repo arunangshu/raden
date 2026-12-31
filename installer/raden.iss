@@ -1,7 +1,7 @@
 ﻿; The installer. It shows how to use Raden, then installs it.
 ; People who can act as administrator get Program Files and the app for everyone. Everyone else gets their own folder and is not asked for a password. Both can choose another folder.
 #ifndef Version
-  #define Version "1.0.0"
+  #define Version "1.1.0"
 #endif
 #define Repo "https://github.com/arunangshu/raden"
 
@@ -216,22 +216,25 @@ begin
   { 2: menu and keys }
   P := CreateCustomPage(P.ID, 'The menu and the keys', 'Move the mouse to see the menu. Click the scene to hide it');
   PH := H;
-  PW := PH * 666 div 822;
+  PW := PH * 698 div 972;
   if PW > W * 48 div 100 then
   begin
     PW := W * 48 div 100;
-    PH := PW * 822 div 666;
+    PH := PW * 972 div 698;
   end;
   AddPicture(P, 'menu.png', 0, 0, PW, PH);
   X := PW + ScaleX(18);
   Y := 0;
   Row(P, 'Esc, F11', 'Window, full screen', X, W - X, Y);
-  Row(P, '1 to 5, 0', 'Choose a scene, or automatic', X, W - X, Y);
+  Row(P, '1 to 7, 0', 'Choose a scene, or automatic', X, W - X, Y);
   Row(P, 'M', 'Choose her moves', X, W - X, Y);
   Row(P, 'S', 'Computer, microphone or both', X, W - X, Y);
-  Row(P, 'Space', 'Next camera shot', X, W - X, Y);
+  Row(P, 'U', 'Play your own song or video', X, W - X, Y);
+  Row(P, 'Ctrl + R', 'Record the music', X, W - X, Y);
+  Row(P, 'N', 'Microphone: which song is this?', X, W - X, Y);
+  Row(P, 'V', 'Next camera shot', X, W - X, Y);
   Row(P, 'Drag, wheel', 'Look around, zoom', X, W - X, Y);
-  Row(P, 'Left, Right', 'Shift the timing', X, W - X, Y);
+  Row(P, 'O', 'In your file: every instrument', X, W - X, Y);
   Row(P, 'P', 'Save a picture', X, W - X, Y);
   Row(P, 'H', 'All keys', X, W - X, Y);
 
@@ -240,11 +243,11 @@ begin
   Y := AddText(P, 'Flashing light', 0, 0, W, 11, Gold, True) + ScaleY(3);
   Y := AddText(P, 'Raden has flashes, fast motion and sudden bright bursts. It is not suitable for people with photosensitive epilepsy.', 0, Y, W, 9, 0, False) + ScaleY(14);
   Y := AddText(P, 'If she dances early or late', 0, Y, W, 11, Gold, True) + ScaleY(3);
-  Y := AddText(P, 'Press the Left or Right arrow until it fits. Raden remembers this for each speaker or headphone. Bluetooth is usually late, so Raden adds some delay for it.', 0, Y, W, 9, 0, False) + ScaleY(14);
+  Y := AddText(P, 'Use Timing in the menu, or the Left and Right arrows, until it fits. Raden remembers this for each speaker or headphone. Bluetooth is usually late, so Raden adds some delay for it. A microphone has its own timing.', 0, Y, W, 9, 0, False) + ScaleY(14);
   Y := AddText(P, 'On a slower computer', 0, Y, W, 11, Gold, True) + ScaleY(3);
   Y := AddText(P, 'Quality adapts to your graphics card in the first seconds. You can also choose Low, Medium or High in the menu.', 0, Y, W, 9, 0, False) + ScaleY(14);
   Y := AddText(P, 'Privacy', 0, Y, W, 11, Gold, True) + ScaleY(3);
-  AddText(P, 'All analysis runs on your computer. No sound is recorded or sent anywhere.', 0, Y, W, 9, 0, False);
+  AddText(P, 'All analysis runs on your computer. Raden uses the internet only when you search for a song, download one, or let Shazam name what the microphone hears. Shazam gets a fingerprint, never the sound. Raden records only when you press Record.', 0, Y, W, 9, 0, False);
 end;
 
 { Without administrator rights a protected folder cannot work, so say so here and not halfway through. }
@@ -277,6 +280,14 @@ var
   Dir: String;
 begin
   Dir := ExpandConstant('{localappdata}\Raden');
+  if Step = usPostUninstall then
+  begin
+    { unfinished splits, fetched programs and a stored sign-in are of no use without Raden; the library in Downloads stays }
+    DelTree(Dir + '\parts', True, True, True);
+    DelTree(Dir + '\tools', True, True, True);
+    DelTree(Dir + '\player', True, True, True);
+    DeleteFile(Dir + '\youtube.bin');
+  end;
   if (Step = usPostUninstall) and DirExists(Dir) and not UninstallSilent then
     if MsgBox('Also delete your Raden settings? Pictures you saved are kept.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(Dir, True, True, True);

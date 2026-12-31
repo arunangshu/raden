@@ -11,13 +11,17 @@ public sealed class Tuner {
     int OutOf(int tier) => Math.Min(Window, Cap[tier]);
     /// <summary>Lines of the finished picture, and the part of them that the 3D scene is drawn with.</summary>
     public int Out => OutOf(Tier);
-    public float Scale => Math.Clamp(Lines / Out, .1f, 1);
+    /// <summary>The scene lies behind frosted glass: 240 lines and little detail are enough there, and the finished picture keeps its size.</summary>
+    public bool Veil; public int Detail => Veil ? 0 : Tier;
+    public float Scale => Veil ? Math.Clamp(240f / Out, .05f, 1) : Math.Clamp(Lines / Out, .1f, 1);
     float Now => Math.Min(Lines, Out);
 
     /// <summary>First guess, before anything has been measured.</summary>
     public void Guess(long vram) { if (vram < 1L << 30) { Tier = 0; Lines = 720; } else if (vram < 3L << 30) { Tier = 1; Lines = 1080; } }
     /// <summary>Forget old failures, for example after the user chose another setting.</summary>
     public void Unblock() { _blockUntil = _holdUntil = 0; _wasLines = 0; _raised = -99; }
+    /// <summary>Another job of Raden uses the card for a while: the times measured now say nothing about the picture.</summary>
+    public bool Calm;
     public void Reset() { _since = _slow = _fast = _back = 0; _n = 0; }
     static float Fit(float lines, float ms, float aim) => lines * MathF.Pow(aim / ms, .60f); // part of the work does not depend on the number of lines
     /// <summary>The window changed size. When everything fitted before, start from what the card has shown it can do.</summary>
@@ -25,6 +29,7 @@ public sealed class Tuner {
 
     /// <summary>Call once per drawn picture with the time it took. Returns true when tier, lines or rate changed.</summary>
     public bool Step(float ms, float dt, double t) {
+        if (Calm || Veil) return false;
         _since += dt; _n++; if (_n < 8 || _since < .45 || ms <= 0) return false; float full = Half ? 33.3f : 16.7f; int top = Fixed >= 0 ? Fixed : 2, low = Fixed >= 0 ? Fixed : 0;
         if (ms > full * .88f) { _slow += dt; _fast = 0; } else if (ms < full * .56f) { _fast += dt; _slow = 0; } else _slow = _fast = 0;
         if (_slow > (ms > full * 1.6f ? .12 : .9) && t > _holdUntil) {
