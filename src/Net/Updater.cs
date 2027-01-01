@@ -26,15 +26,20 @@ public sealed class Updater {
     public bool Have => _held != null; /// <summary>How much of the installer an interrupted download has left.</summary>
     public long Part;
 
+    /// <summary>Somebody waits for the answer.</summary>
+    public volatile bool Looking;
+    /// <summary>Asks at once because somebody wants to know. Tells true when there is a new version, false when this is the newest, null without an answer.</summary>
+    public void Look(Action<bool?> said) { if (Looking) return; Looking = true; _answer = null; Task.Run(async () => { var t = Task.Delay(600); await Ask(1); await t; Looking = false; said(News != null ? true : _answer); }); } bool? _answer;
     /// <summary>Asks GitHub in the background, and once more later if there was no answer.</summary>
-    public void Check() => Task.Run(async () => {
+    public void Check() => Task.Run(() => Ask(2));
+    async Task Ask(int turns) {
         if (!Tidy()) _ = Task.Run(async () => { await Task.Delay(25000); Tidy(); }); // right after an update its installer is still about to end
-        for (int turn = 0; turn < 2; turn++) try {
+        for (int turn = 0; turn < turns; turn++) try {
             using var ct = new CancellationTokenSource(9000); using var q = new HttpRequestMessage(HttpMethod.Get, _feed); q.Headers.UserAgent.ParseAdd("Raden/" + Mine); q.Headers.Accept.ParseAdd("application/vnd.github+json"); using var r = await Tools.Http.SendAsync(q, ct.Token); if (!r.IsSuccessStatusCode) { Log.Write($"update: GitHub answers {(int)r.StatusCode}"); return; }
             var n = Newer(await r.Content.ReadAsStringAsync(ct.Token), Mine); Log.Write(n == null ? $"update: {Mine} is the newest" : $"update: {string.Join(", ", n.Select(x => x.V))} after {Mine}"); foreach (var f in Directory.Exists(Dir) ? Directory.GetFiles(Dir) : Array.Empty<string>()) if (n == null || !Path.GetFileName(f).StartsWith(n[0].File) || f.EndsWith(".part") && DateTime.UtcNow - File.GetLastWriteTimeUtc(f) > TimeSpan.FromDays(14)) try { File.Delete(f); Log.Write("update: removed " + Path.GetFileName(f)); } catch { } // only the newest installer is worth its space
-            if (n == null) return; string to = Path.Combine(Dir, n[0].File); try { if (File.Exists(to) && await Verify(to, n[0], default)) State = UpState.Ready; else if (File.Exists(to + ".part")) Part = new FileInfo(to + ".part").Length; } catch (Exception e) { Log.Write("update: " + e.Message); } News = n; return;
-        } catch (Exception e) { Log.Write("update: " + e.GetType().Name); if (turn == 0) await Task.Delay(20000); }
-    });
+            _answer = n != null; if (n == null || News != null) return; string to = Path.Combine(Dir, n[0].File); try { if (File.Exists(to) && await Verify(to, n[0], default)) State = UpState.Ready; else if (File.Exists(to + ".part")) Part = new FileInfo(to + ".part").Length; } catch (Exception e) { Log.Write("update: " + e.Message); } News = n; return;
+        } catch (Exception e) { Log.Write("update: " + e.GetType().Name); if (turn + 1 < turns) await Task.Delay(20000); }
+    }
 
     /// <summary>Removes installers that have done their work. False when one is still in use.</summary>
     static bool Tidy() { try { if (Directory.Exists(Dir)) foreach (var f in Directory.GetFiles(Dir)) { var m = Regex.Match(Path.GetFileName(f), @"^Raden-Setup-(\d+\.\d+\.\d+)\.exe"); if (!m.Success || Version.Parse(m.Groups[1].Value) <= Mine) File.Delete(f); } return true; } catch (Exception e) { Log.Write("old installer: " + e.GetType().Name); return false; } }

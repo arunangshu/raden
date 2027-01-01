@@ -37,7 +37,7 @@ public abstract class Scribe {
 public static class Nets {
     /// <summary>A small network, on the graphics card when there is one that can do it, else on the processor.</summary>
     public static InferenceSession Open(string file, int device) {
-        var o = new SessionOptions { LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR }; o.AddSessionConfigEntry("session.intra_op.allow_spinning", "0"); if (device >= 0) { o.EnableMemoryPattern = false; o.ExecutionMode = ExecutionMode.ORT_SEQUENTIAL; o.AddSessionConfigEntry("ep.dml.disable_graph_fusion", "1"); o.AppendExecutionProvider_DML(device); } else o.IntraOpNumThreads = Math.Clamp(Environment.ProcessorCount / 3, 2, 6); using (o) return new InferenceSession(file, o);
+        var o = new SessionOptions { LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR }; o.AddSessionConfigEntry("session.intra_op.allow_spinning", "0"); if (device >= 0) { o.EnableMemoryPattern = false; o.ExecutionMode = ExecutionMode.ORT_SEQUENTIAL; o.AddSessionConfigEntry("ep.dml.disable_graph_fusion", "1"); Lane.Use(o, device); } else o.IntraOpNumThreads = Math.Clamp(Environment.ProcessorCount / 3, 2, 6); using (o) return new InferenceSession(file, o);
     }
 }
 
@@ -45,6 +45,8 @@ public static class Nets {
 public sealed class KeyNet {
     static readonly Dictionary<string, KeyNet> All = new(); readonly string _dir, _name; readonly int _dev; InferenceSession _a, _b; readonly RunOptions _ro = new(); static readonly string[] Mid = { "h0", "h1", "h2", "h3" }, Out = { "on", "off", "frame", "vel" }; KeyNet(string dir, string name, int dev) { _dir = dir; _name = name; _dev = dev; }
     public static KeyNet Of(string dir, string name, int dev) { lock (All) return All.TryGetValue(name, out var k) ? k : All[name] = new(dir, name, dev); }
+    /// <summary>Opens it and lets it run once on silence. Opened later, when the split already fills the card, it would hold up the picture.</summary>
+    public void Warm(int frames, int bands) { lock (this) { if (_a != null) return; using var q = OrtValue.CreateTensorValueFromMemory(new float[frames * bands], new long[] { 1, frames, bands }); Run(q); } }
     public float[][] Run(OrtValue mel) { _a ??= Nets.Open(Path.Combine(_dir, $"write_{_name}_a.onnx"), _dev); _b ??= Nets.Open(Path.Combine(_dir, $"write_{_name}_b.onnx"), -1); using var h = _a.Run(_ro, new[] { "mel" }, new[] { mel }, Mid); using var r = _b.Run(_ro, Mid, h, Out); return r.Select(v => v.GetTensorDataAsSpan<float>().ToArray()).ToArray(); }
 }
 
@@ -54,7 +56,7 @@ public sealed class KeyScribe : Scribe {
     static readonly float[] Win = Enumerable.Range(0, N).Select(i => .5f - .5f * MathF.Cos(MathF.Tau * i / N)).ToArray(); static readonly (int from, float[] w)[] Bank = Slaney(); readonly float[][] _w = { new float[N / 2 + 1], new float[Mel] };
     // what is sounding: since when, how strong; the last frames of every curve for finding peaks
     readonly double[] _on = Enumerable.Repeat(-1.0, 88).ToArray(); readonly float[] _vel = new float[88]; readonly List<float[]> _o = new(), _f = new(), _t = new(), _v = new(); long _row0; const float ThOn = .3f, ThOff = .3f, ThFr = .1f;
-    public int Skipped, Ran;
+    public int Skipped, Ran; public void Warm() => _net.Warm(T, Mel);
     /// <summary>shift: corrects networks that write in another octave; low..high: the notes the instrument has; gate: quieter than this is not worth writing down.</summary>
     public KeyScribe(KeyNet net, int shift, int low, int high, float gate) { _net = net; _shift = shift; _lo = low; _hi = high; _gate = gate; _iv = OrtValue.CreateTensorValueFromMemory(_in, new long[] { 1, T, Mel }); for (int i = 0; i < N / 2; i++) _x.Add(0); _x0 = -N / 2; }
     static (int, float[])[] Slaney() {

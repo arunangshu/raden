@@ -76,8 +76,8 @@ public sealed partial class Stage {
         var s = new[] { calm + sad * .25f, sad * .85f + Math.Max(0, _aro + .3f) * .22f, epic + calm * .2f + .12f, wild, joy };
         float glad = Sm((_val + .25f * m.Happy - .12f) / .22f), blue = Sm((-_val - .55f * _aro + .5f * m.Sad - .30f) / .25f) * (1 - glad); // cheerful music suits every scene; the bright palace and the fireworks are wrong for a sad song
         for (int i = 0; i < 5; i++) s[i] = s[i] + (1 - s[i]) * glad; s[2] *= 1 - blue; s[4] *= 1 - blue;
-        float gr = Sm((m.Grand - .25f) / .35f), ee = Sm((m.Eerie - .25f) / .35f), other = 1 - .75f * Math.Max(gr, ee); for (int i = 0; i < 5; i++) s[i] *= other; return new[] { s[0], s[1], s[2], s[3], s[4], 1.5f * gr * (1 - .5f * ee), 1.5f * ee * (1 - .5f * gr) }; }
-    int _lastWorld = -1; int PickWorld() { var s = WorldScores(); int b = 0; float bs = -1; for (int i = 0; i < s.Length; i++) { float v = s[i] * (i == WorldId ? i > 4 ? .85f : .5f : i == _lastWorld ? .8f : 1) * R(.8f, 1.2f); if (v > bs) { bs = v; b = i; } } return b; }
+        float gr = Sm((m.Grand - .25f) / .35f), ee = Sm((m.Eerie - .25f) / .35f), other = 1 - .75f * Math.Max(gr, ee); for (int i = 0; i < 5; i++) s[i] *= other; if (m.Label == "Epic") return new[] { s[0] * .2f, s[1] * .2f, s[2] * .2f, s[3] * .2f, s[4] * .2f, 1.5f, 1.5f }; /* epic music has both great places, one after the other */ return new[] { s[0], s[1], s[2], s[3], s[4], 1.5f * gr * (1 - .5f * ee), 1.5f * ee * (1 - .5f * gr) }; }
+    int _lastWorld = -1; int PickWorld() { var s = WorldScores(); int b = 0; float bs = -1; for (int i = 0; i < s.Length; i++) { float v = s[i] * (i == WorldId ? i > 4 && Mood.Label != "Epic" ? .85f : .5f : i == _lastWorld ? .8f : 1) * R(.8f, 1.2f); if (v > bs) { bs = v; b = i; } } return b; }
 
     double _speed = 1; Player _file; bool _begin; // a file whose mood is known before it starts
     readonly AudioFrame _fr = new(); public float[] Act => _act;

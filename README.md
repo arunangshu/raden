@@ -20,16 +20,20 @@ Then play music in Spotify, a browser or anything else, and start Raden. It alwa
 
 Move the mouse to see the menu. It hides by itself after a moment, or straight away when you click the scene or press Tab. While it is open, the name of the scene is shown at the top. In full screen there is also an Exit button at the bottom right.
 
+Scene and Moves follow the music while **Auto** is on. The arrows beside the name choose another one, and a click on the name keeps the present one. The last line has the storage, the help page and the update button. Rest the mouse on a button to read what it does.
+
+Every box with cat ears can be pulled. Where the mouse turns into an open paw, hold the button and move: the box swings along, and bounces back to its place when you let go.
+
 ### New versions
 
 Each time Raden starts, it asks GitHub whether there is a newer version. If there is one, it shows what has changed since yours:
 
 - **Update** downloads the installer in the background, so you can go on using Raden. Move the mouse to see how far it is. When the file is complete and matches its checksum, the box comes back with **Install now**. Raden then closes, installs the new version and opens it. Your settings stay. If Raden is in Program Files, Windows asks for permission once.
-- **Not now** closes the box until the next start. The button stays at the top of the menu. An installer that is already downloaded is kept and checked again, so it does not have to be downloaded twice.
+- **Not now** closes the box until the next start. The round arrows at the bottom of the menu hop until you update. An installer that is already downloaded is kept and checked again, so it does not have to be downloaded twice.
 
 Raden keeps only the newest installer, and deletes it once it is installed. If a download is cut off, it goes on from there next time. Cancel deletes it.
 
-Without internet, or when there is nothing new, you see nothing. This came with 1.1.1, so if you have 1.0.0 or 1.1.0, please install the newest version by hand once.
+Without internet, or when there is nothing new, you see nothing. Click the round arrows to ask again at any time. Updates inside Raden came with 1.1.1, so if you have 1.0.0 or 1.1.0, please install the newest version by hand once.
 
 ## What drives what
 
@@ -76,25 +80,27 @@ The style follows the mood, genre and metre once the reading is steady, which ta
 | --- | --- | --- | --- |
 | 1 | 鏡湖 Kagami, Moonlit Lake | Mount Fuji across Lake Kawaguchi | Calm, sad, happy |
 | 2 | 彼岸 Higan, Spider Lilies | Northern Alps at dusk | Melancholic, happy |
-| 3 | 貝殿 Kaiden, Shell Palace | Imaginary, a hall inside a shell | Epic, happy |
+| 3 | 貝殿 Kaiden, Shell Palace | Imaginary, a hall inside a shell | Solemn, happy |
 | 4 | 金嵐 Arashi, Golden Storm | Hotaka peaks | Aggressive, party |
 | 5 | 花火 Hanabi, Festival Night | Lake Suwa | Happy, party |
-| 6 | 𓅜𓐍𓏏𓈀 Akhet, Valley of Kings | The pyramids of Giza | Grand and ancient |
-| 7 | 幽谷 Yukoku, Haunted Lake | Mount Osore | Dark and uncanny |
+| 6 | 𓅜𓐍𓏏𓈀 Akhet, Valley of Kings | The pyramids of Giza | Epic, grand, ancient |
+| 7 | 幽谷 Yukoku, Haunted Lake | Mount Osore | Epic, dark, uncanny |
 
 The mountains have the shape of the real ones, with their height exaggerated in places. Flowers, lanterns, rocks and sky are added.
 
 The columns in the Valley of Kings carry real Egyptian: a royal line with Miku's name in the ring, the refrain "make a beautiful day" from the old banquet songs, and wishes for life, prosperity and health. *Akhet* means horizon, and also the tomb of a king. It is part of the ancient name of the Great Pyramid.
 
-Press 0 to let the mood choose. Scenes change at a new section, at a drop, or when the mood has clearly shifted. Except at a drop, the change waits for the next bar line.
+Press 0 to let the mood choose. Epic music goes back and forth between the last two. Scenes change at a new section, at a drop, or when the mood has clearly shifted. Except at a drop, the change waits for the next bar line.
 
 ## Playing a file
 
-Choose **Upload** under Listen to, press U, or drop a file on the window. Raden plays MP3, M4A, FLAC, OGG, Opus, WAV, WMA and most videos (MP4, MKV, WebM, AVI).
+Click the file button under Listen to, press U, or drop a file on the window. Raden plays MP3, M4A, FLAC, OGG, Opus, WAV, WMA and most videos (MP4, MKV, WebM, AVI).
 
 - Raden reads the whole song first, so chords and beats are exact and appear in time. The next chords are shown on the wave.
 - Drag on the wave to move. Pull the mouse up or down while dragging for finer steps.
+- **Repeat a part (A–B)**, for practising. Click the A–B button where the part starts and again where it ends, or press A and B. Shift and a drag along the wave marks a part at once. The part lies on the wave as a box with cat ears, and you can drag both of its edges. The marks keep to the nearest beat, so the part goes round in time, also when the song is slower or in another scale. For an exact place without the beat, pull the mouse up or down while you drag an edge. Another click on the button plays the whole song again.
 - **Speed** and **Scale** in the readout have − and + on both sides. Scale moves the music in half tones, up to an octave each way. Speed goes from half to double. Speed leaves the pitch alone, and pitch leaves the speed alone. Hold a button to keep going, and use ↺ to go back.
+- **Save** appears in the player once you have changed the pitch or the speed, or switched off instruments in the orchestra. It saves the whole song as you hear it now, as MP3, M4A, FLAC, WAV or WMA. Title, artist and cover go with it, and the change is added to the title, for example "(+3, 0.90×)".
 
 ## The orchestra: every instrument by itself
 
@@ -104,7 +110,7 @@ Press **Split** in the player, or O. Raden takes the song apart, gives every ins
 
 | Way | Players | Time for a song of four minutes | Needs |
 | --- | --- | --- | --- |
-| Quick | Voice, piano, guitar, bass, drums, others | About half a minute on a fast graphics card, some minutes on a processor alone | Nothing special |
+| Quick | Voice, piano, guitar, bass, drums, others | Less than two minutes on a fast graphics card, longer on a processor alone | Nothing special |
 | Fine | Also strings, winds, keys, bells, sitar, acoustic and electric guitar apart | About six minutes | A graphics card with 12 GB |
 
 - **Listen:** each player has a headphone that works like a checkbox. Only the ticked ones play. When none is ticked, all of them play. Rest the mouse on a player to change its volume.
@@ -113,7 +119,9 @@ Press **Split** in the player, or O. Raden takes the song apart, gives every ins
 - **Letters:** each note is a letter, and the dashes behind it show how long it lasts, one for every half beat. A letter without a line is in the middle octave, so C is C4. One line above is an octave higher, two lines below are two octaves lower.
 - **Staff:** the same notes on a staff. Guitar and bass are written an octave higher than they sound, as usual.
 - Turn the wheel over the notes to zoom, and click in the lines of notes to jump there. The notes follow the pitch and the speed you have chosen.
-- **Save** one instrument or all of them as MP3, M4A, FLAC, WAV or WMA, or the notes as a MIDI file for a notation program.
+- **Save** one instrument or all of them as MP3, M4A, FLAC, WAV or WMA, or the notes as a MIDI file for a notation program. If the pitch or the speed is changed at that moment, Raden shows what is different and asks whether to save it **Changed** or **Original**.
+- **Save your mix, for example for karaoke.** Choose some instruments with the headphones, or turn some down, and press Save. You can save the song as you hear it in one file, such as "(without voice)", only the chosen instruments as separate files, or every instrument. This also works together with another pitch and speed, **Changed** or **Original**.
+- **Readout:** with I, speed, scale, chord and mood stay beside the orchestra, in the large view too. Without it, the head of the orchestra shows the song, the time, the tempo with a small metronome, the scale and the speed while the mouse rests.
 
 | Instrument | Animation |
 | --- | --- |
@@ -133,11 +141,11 @@ The notes are written by neural networks and are not free of mistakes. Clear sin
 
 Raden remembers every file of more than 20 seconds that you play: beats, chords, key, mood, and the split instruments as FLAC files. The next time, all of it is there at once. It lies in `Raden\Library` inside your Downloads folder, one folder for each song. Raden knows a song by its sound, so you can rename the file, move it or change its tags.
 
-There is no size limit. **Manage storage** in the menu shows what each song takes and deletes one song, all splits, or everything. The song files themselves are never touched. Removing Raden from Windows leaves the library in place.
+There is no size limit. **Storage**, in the last line of the menu, shows what each song takes and deletes one song, all splits, or everything. The song files themselves are never touched. Removing Raden from Windows leaves the library in place.
 
 ## Songs from a link
 
-Choose **Link** under Listen to, press Ctrl + V with a link, or drop it on the window. For YouTube and most other sites you choose video (MP4, up to 720p) or audio only (MP3). For Spotify and similar sites Raden reads only the title and shows matching videos to choose from. While the computer plays a song, the download button in the panel at the bottom left does the same for that song.
+Click the chain under Listen to, press Ctrl + V with a link, or drop it on the window. For YouTube and most other sites you choose video (MP4, up to 720p) or audio only (MP3). For Spotify and similar sites Raden reads only the title and shows matching videos to choose from. While the computer plays a song, the download button in the panel at the bottom left does the same for that song.
 
 You choose the place in the normal Windows save window. Raden then downloads the file and plays it. The first time, it fetches [yt-dlp](https://github.com/yt-dlp/yt-dlp), and FFmpeg and Deno if they are missing. Most songs need no sign-in. If YouTube insists on one, Raden says so and shows the steps for making a cookie file, which it stores encrypted for your Windows account. Such a sign-in wears out after a while. Raden notices this and asks for a new one.
 
@@ -151,7 +159,7 @@ While Raden listens to the computer, the panel at the bottom left controls the a
 
 ### Song names from the microphone
 
-Windows cannot say what a loudspeaker in the room is playing. Choose **Mic**, then **Which Song is This?**, and agree to use Shazam for personal, non-commercial purposes only. Raden asks for this once. From then on Raden finds the names by itself, until you choose **Without names** in the menu. It shows title, artist, cover and the place in the song, and a recording gets them too. A name usually appears after five to ten seconds.
+Windows cannot say what a loudspeaker in the room is playing. Choose **Mic**, then **Which Song is This?**, and agree to use Shazam for personal, non-commercial purposes only. Raden asks for this once. From then on Raden finds the names by itself, until you switch off **Find their names** in the menu. It shows title, artist, cover and the place in the song, and a recording gets them too. A name usually appears after five to ten seconds.
 
 Raden asks again by itself when music starts after a pause, when the song should be over, and every 15 to 30 seconds in between, because a DJ leaves no pause. The round arrow beside the title, or N, asks at once. The arrow down looks for the song on YouTube.
 
@@ -177,7 +185,7 @@ Please record only what you are allowed to.
 | T | Keep the echo dancers on stage |
 | C | Show or hide the cats |
 | R | Find the beat again |
-| I | Keep the readout visible |
+| I | Keep the readout visible, beside the orchestra too |
 | P | Save a picture to Pictures\Raden |
 | H | Help and credits |
 | Space | Play and pause |
@@ -192,13 +200,15 @@ Please record only what you are allowed to.
 | , . | In a file: slower, faster |
 | Left, Right | In a file: 5 seconds, with Shift 1 second. Otherwise: shift the timing by 10 ms |
 | Home, L | In a file: to the start, repeat |
+| A, B | In a file: a part that repeats, from here, to here |
+| Shift + drag | On the wave: repeat this part |
 | Ctrl + R, Ctrl + S | Record or pause, stop and save |
 
 ## Tempo
 
 You never type in a BPM. A neural network listens to the last 20 seconds about once a second and measures where the beats are. An internal clock runs between measurements and is pulled towards each new one, in both speed and position. If the first estimate is off by one BPM, the clock corrects itself instead of drifting.
 
-If the picture is early or late compared with what you hear, shift it with the arrow keys, or under Timing in the menu. The setting is remembered for each audio device. Bluetooth output gets 170 ms added automatically.
+If the picture is early or late compared with what you hear, shift it with the arrow keys, or with Timing in the menu. The setting is remembered for each audio device. Bluetooth output gets 170 ms added automatically.
 
 A microphone has a timing of its own for each screen. A television shows every picture a little late. It holds back its own sound by the same time, but not the music in your room. So with a microphone Raden shows the beat ahead: by 200 ms on a television, and by 60 ms on a smaller screen. **Measure** next to Timing finds the exact value: Raden plays six short sounds through the loudspeakers and listens for them. This is right when the sound comes from the screen itself.
 
@@ -228,7 +238,7 @@ Raden contains flashes, fast motion and sudden bright bursts, mostly on drops. I
 
 - **Nothing moves:** check that the sound goes to the default Windows output. The active device is shown under the controls.
 - **The microphone does nothing:** allow desktop apps to use it in Windows Settings, under Privacy, Microphone. A quiet microphone is no problem, because Raden raises its level by itself.
-- **It is slow:** choose Low under Quality in the menu.
+- **It is slow:** choose Low next to Quality in the menu.
 - **It stopped:** the log is `%LOCALAPPDATA%\Raden\raden.log`.
 
 All analysis runs on this computer, also the splitting. Raden uses the internet only when you search for a song, download one, check a sign-in, let Shazam name what the microphone hears, or start Raden: then it asks GitHub for new versions. Nothing is recorded unless you press Record.

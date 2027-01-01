@@ -77,11 +77,17 @@ public sealed class Player : ISoundIn {
     /// <summary>1 is the speed of the song; the pitch stays.</summary>
     public double Speed { get => Volatile.Read(ref _speed); set => Volatile.Write(ref _speed, Math.Clamp(Math.Round(value, 3), Transposer.Slowest, Transposer.Fastest)); }
     public void Toggle() { lock (_lk) { if (!_playing && _pos >= _total - Rate / 20 && Decoded && _seek < 0) Go(0); _playing = !_playing; } Monitor_(); }
-    public void Seek(double t) { lock (_lk) Go((long)(t * Rate)); Monitor_(); } void Go(long f) { _seek = Math.Clamp(f, 0, Math.Max(0, Sound.Frames - Rate / 100)); _genFile = _seek; _gen++; }
+    public void Seek(double t) { lock (_lk) Go((long)(t * Rate)); Monitor_(); } bool _soft; /* goes round: what is heard is still the end of the part */ void Go(long f) { _soft = false; _seek = Math.Clamp(f, 0, Math.Max(0, Sound.Frames - Rate / 100)); _genFile = _seek; _gen++; }
+    /// <summary>Two marks in the song, in seconds, or -1. With both of them the part between them is played again and again.</summary>
+    public (double a, double b) Marks { get { lock (_lk) return (_from < 0 ? -1 : _from / (double)Rate, _to < 0 ? -1 : _to / (double)Rate); } set { lock (_lk) { long F(double t) => t < 0 ? -1 : Math.Min((long)Math.Round(t * Rate), _total); _from = F(value.a); _to = F(value.b); if (_from < 0 || _to - _from < PartMin * Rate * .9) _to = -1; } } } public const double PartMin = .25; long _from = -1, _to = -1;
+    /// <summary>The part is left a moment before its end: the sound fades out, goes back by exactly the length of the part, and has faded in again when the first beat comes. So it goes round in time.</summary>
+    double Leave(double sp) => _from >= 0 && _to > _from ? _to - 2 * Fade * sp : -1; void Round(double sp) { double x = _pos + Math.Ceiling(_g * Fade) * sp; Go((long)Math.Round(x - (_to - _from))); _soft = true; }
+    /// <summary>After a mark was set: when something else is heard than the part, it begins. Somebody who marks the end a little late still hears everything in time.</summary>
+    public void Enter() { lock (_lk) { if (_from < 0 || _to < 0) return; double sp = Speed, late = (_seek >= 0 ? _seek : _pos) - Leave(sp), at = _seek >= 0 && !_soft ? _seek : Heard().file; if (at < _from - .05 * Rate || late > Math.Min(.6 * Rate, (_to - _from) * .5) || late >= 0 && _seek >= 0) Go((long)(_from - Fade * sp)); else if (late >= 0) Round(sp); } Monitor_(); }
     /// <summary>The speed of what is heard now; a new speed takes a moment to reach the loudspeakers.</summary>
     public double Pace { get { lock (_lk) { double p = Played; for (int i = _segs.Count - 1; i >= 0; i--) if (_segs[i].Dev <= p) { if (_segs[i].Speed > 0) return _segs[i].Speed; break; } return Speed; } } }
     /// <summary>The place that is heard now, in seconds.</summary>
-    public double Position { get { lock (_lk) return _seek >= 0 ? _seek / (double)Rate : Heard().file / Rate; } }
+    public double Position { get { lock (_lk) return _seek >= 0 && !_soft ? _seek / (double)Rate : Heard().file / Rate; } }
 
     // ---- what is heard when: the output notes at which frame of the device it began to play from which place, and how fast (0: it stands still)
     readonly record struct Seg(int Gen, long Dev, double File, double Speed); readonly List<Seg> _segs = new(); double _pos; long _dev; int _posGen; float _g; double _clkF; long _clkT; bool _clkOn; bool _fresh = true;
@@ -96,8 +102,8 @@ public sealed class Player : ISoundIn {
             while (i < n) {
                 if (_seek >= 0 && _g <= 0) { _pos = _seek; _posGen = _gen; _seek = -1; Mark(runs = 0); }
                 bool stop = !_playing || !Ready || _seek >= 0; if (stop && _g <= 0) { Halt(); int z = n - i; _dev += z; i = n; break; }
-                long left = (long)Math.Ceiling((Sound.Frames - _pos) / sp); if (left <= 0) { if (!Decoded) { Halt(); _dev += n - i; i = n; break; } _g = 0; if (Loop && _seek < 0) { Go(0); continue; } _playing = false; Mark(runs = 0); continue; }
-                if (runs != sp) Mark(runs = sp); int k = (int)Math.Min(Math.Min(n - i, left), 2400); if (stop) k = Math.Min(k, Math.Max(1, (int)Math.Ceiling(_g * Fade))); _tr.Read(Mix ?? (ISound)Sound, _pos, _blk.AsSpan(0, k * 2), semi, sp); float dg = (stop ? -1f : 1f) / Fade; for (int q = 0; q < k; q++) { _g = Math.Clamp(_g + dg, 0, 1); _v += (vol - _v) * .004f; d[(i + q) * 2] = _blk[q * 2] * _g * _v; d[(i + q) * 2 + 1] = _blk[q * 2 + 1] * _g * _v; } _pos += k * sp; _dev += k; i += k;
+                long left = (long)Math.Ceiling((Sound.Frames - _pos) / sp); if (left <= 0) { if (!Decoded) { Halt(); _dev += n - i; i = n; break; } _g = 0; if ((Loop || _to > 0) && _seek < 0) { Go(Math.Max(0, _to > 0 ? _from : 0)); continue; } _playing = false; Mark(runs = 0); continue; }
+                if (runs != sp) Mark(runs = sp); int k = (int)Math.Min(Math.Min(n - i, left), 2400); double leave = Leave(sp); bool near = _seek < 0 && _pos < leave; if (near) k = Math.Min(k, Math.Max(1, (int)Math.Ceiling((leave - _pos) / sp))); if (stop) k = Math.Min(k, Math.Max(1, (int)Math.Ceiling(_g * Fade))); _tr.Read(Mix ?? (ISound)Sound, _pos, _blk.AsSpan(0, k * 2), semi, sp); float dg = (stop ? -1f : 1f) / Fade; for (int q = 0; q < k; q++) { _g = Math.Clamp(_g + dg, 0, 1); _v += (vol - _v) * .004f; d[(i + q) * 2] = _blk[q * 2] * _g * _v; d[(i + q) * 2 + 1] = _blk[q * 2 + 1] * _g * _v; } _pos += k * sp; _dev += k; i += k; if (near && _pos >= leave) Round(sp);
             }
         }
     }

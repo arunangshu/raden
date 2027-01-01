@@ -105,6 +105,15 @@ public sealed class PartSet : ISound, IDisposable {
     // ---- the mixer
     /// <summary>Some are chosen, but not all: then only they are heard.</summary>
     public bool AnySolo { get { bool on = false, off = false; foreach (var p in All) if (p.Solo) on = true; else if (p.Here) off = true; return on && off; } } public bool Changed => All.Any(p => p.Solo || p.Vol < .995f);
+    /// <summary>True when the song is finished and something of it is switched off or turned down.</summary>
+    public bool Mixed { get { if (State != PartState.Done) return false; bool any = AnySolo; return All.Any(p => p.Here && (p.Vol < .995f || any && !p.Solo)); } }
+    /// <summary>The mix in a few words: "without voice", "only keys and bass".</summary>
+    public string Told { get {
+        if (!Mixed) return ""; var here = All.Where(p => p.Here).ToArray(); var on = here.Where(p => Share(p) > .001f).ToArray(); var off = here.Except(on).ToArray(); return on.Length == 0 ? "silence" : off.Length == 0 ? "own mix" : off.Length <= on.Length && off.Length <= 3 ? "without " + Names(off) : on.Length <= 3 ? "only " + Names(on) : "own mix"; } }
+    public static string Names(Part[] ps) { var n = ps.Select(p => p.Name.ToLowerInvariant()).ToArray(); return n.Length < 2 ? string.Concat(n) : string.Join(", ", n[..^1]) + " and " + n[^1]; }
+    /// <summary>The mix as it is at this moment, for saving: it has its own way to the sound, so the song may be closed and the mix be changed meanwhile.</summary>
+    public ISound Now_() { var s = new MixNow { Song = new PcmAgain(_song) }; try { lock (_lk) { s.Rest = All.Min(Share); foreach (var p in All) { float g = Share(p) - s.Rest; if (g < 1e-4f) continue; string f = FileOf(_dir, p.Kind) ?? throw new FileNotFoundException("The sound of " + p.Name.ToLowerInvariant() + " is gone"); s.Parts.Add((f.EndsWith(".flac") ? new FlacFile(f) : new RawSound(f), g)); } } return s; } catch { s.Dispose(); throw; } }
+    sealed class MixNow : ISound, IDisposable { public PcmAgain Song; public float Rest; public readonly List<(ISound s, float g)> Parts = new(); float[] _a = Array.Empty<float>(); public long Frames => Song.Frames; public void Dispose() { Song.Dispose(); foreach (var (s, _) in Parts) (s as IDisposable)?.Dispose(); } public void Read(long frame, Span<float> d) { Song.Read(frame, d); for (int i = 0; i < d.Length; i++) d[i] *= Rest; if (_a.Length < d.Length) _a = new float[d.Length]; var a = _a.AsSpan(0, d.Length); foreach (var (s, g) in Parts) { s.Read(frame, a); for (int i = 0; i < d.Length; i++) d[i] += a[i] * g; } } }
     public void Everyone() { foreach (var p in All) { p.Solo = false; p.Vol = 1; } }
     /// <summary>How much of a part is to be heard.</summary>
     public float Share(Part p) => AnySolo && !p.Solo ? 0 : p.Vol * p.Vol;
@@ -124,7 +133,7 @@ public sealed class PartSet : ISound, IDisposable {
 /// <summary>Writes the notes as a MIDI file, with the bars and the tempo of the song, so that any music program can show them as a score.</summary>
 public static class MidiFile {
     const int Tpq = 480;
-    public static void Write(string path, IReadOnlyList<Part> parts, SongMap map, int semi, string title) {
+    public static void Write(string path, IReadOnlyList<Part> parts, SongMap map, int semi, string title, double speed = 1) {
         using var f = File.Create(path); void B(params byte[] b) => f.Write(b); void I4(int v) => B((byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v);
         // every beat of the song is a quarter; the tempo follows the player
         var bt = map is { Beats.Length: > 4 } ? map.Beats : null; int lead = 0; double Tick(double t) { if (bt == null) return Math.Max(0, t * 2 * Tpq); int i = Array.BinarySearch(bt, t); if (i < 0) i = ~i - 1; if (i < 0) return Math.Max(0, t / bt[0] * lead * Tpq); i = Math.Min(i, bt.Length - 2); return Math.Max(0, (lead + i + (t - bt[i]) / (bt[i + 1] - bt[i])) * Tpq); }
@@ -132,7 +141,7 @@ public static class MidiFile {
         B("MThd"u8.ToArray()); I4(6); B(0, 1); B((byte)((parts.Count + 1) >> 8), (byte)(parts.Count + 1)); B(Tpq >> 8, Tpq & 255);
         void Track(List<(long t, int o, byte[] d)> ev) { using var m = new MemoryStream(); long at = 0; foreach (var (t, _, d) in ev.OrderBy(e => e.t).ThenBy(e => e.o)) { Var(m, t - at); at = t; m.Write(d); } Var(m, Tpq); m.Write(new byte[] { 0xFF, 0x2F, 0 }); B("MTrk"u8.ToArray()); I4((int)m.Length); m.WriteTo(f); }
         static void Var(Stream m, long v) { var s = new Stack<byte>(); s.Push((byte)(v & 127)); while ((v >>= 7) > 0) s.Push((byte)(v & 127 | 128)); foreach (byte b in s) m.WriteByte(b); } static byte[] Name(string n) { var u = System.Text.Encoding.UTF8.GetBytes(n); if (u.Length > 120) u = u[..120]; return new byte[] { 0xFF, 3, (byte)u.Length }.Concat(u).ToArray(); }
-        static byte[] Bar(int n) => new byte[] { 0xFF, 0x58, 4, (byte)n, 2, 24, 8 }; var c = new List<(long, int, byte[])> { (0, 0, Name(title)), (0, 1, Bar(up > 0 ? up : meter)) }; if (up > 0) c.Add((up * Tpq, 1, Bar(meter))); void Tempo(long t, double per) { int us = (int)Math.Clamp(per * 1e6, 30000, 8000000); c.Add((t, 2, new byte[] { 0xFF, 0x51, 3, (byte)(us >> 16), (byte)(us >> 8), (byte)us })); }
+        static byte[] Bar(int n) => new byte[] { 0xFF, 0x58, 4, (byte)n, 2, 24, 8 }; var c = new List<(long, int, byte[])> { (0, 0, Name(title)), (0, 1, Bar(up > 0 ? up : meter)) }; if (up > 0) c.Add((up * Tpq, 1, Bar(meter))); void Tempo(long t, double per) { int us = (int)Math.Clamp(per / speed * 1e6, 30000, 8000000); c.Add((t, 2, new byte[] { 0xFF, 0x51, 3, (byte)(us >> 16), (byte)(us >> 8), (byte)us })); }
         if (bt == null) Tempo(0, .5); else { Tempo(0, Math.Max(.03, bt[0] / lead)); for (int i = 0; i + 1 < bt.Length; i++) { Tempo((lead + i) * Tpq, bt[i + 1] - bt[i]); if (lead + i > up && map.Num[i] % map.Meter[i] == 0 && map.Meter[i] != meter) c.Add(((lead + i) * Tpq, 1, Bar(meter = map.Meter[i]))); } }
         Track(c); int ch = 0; foreach (var p in parts) {
             int k = p.Drums ? 9 : ch == 9 ? ++ch : ch; if (!p.Drums) ch++; k &= 15; byte prog = p.Kind switch { "vocals" => 53, "strings" => 48, "wind" => 73, "piano" => 0, "keys" => 4, "guitar" or "ac_guitar" => 25, "e_guitar" => 27, "sitar" => 104, "pitched_perc" => 11, "bass" => 33, _ => 0 }; var ev = new List<(long, int, byte[])> { (0, 0, Name(p.Name)) }; if (!p.Drums) ev.Add((0, 1, new[] { (byte)(0xC0 | k), prog })); PNote[] ns; lock (p.Notes) ns = p.Notes.ToArray();

@@ -36,6 +36,13 @@ public sealed class Gpu : IDisposable {
         ID3D11RasterizerState Rs(CullMode c) => Dev.CreateRasterizerState(new RasterizerDescription { FillMode = FillMode.Solid, CullMode = c, FrontCounterClockwise = true, DepthClipEnable = true, MultisampleEnable = true }); NoCull = Rs(CullMode.None); Back = Rs(CullMode.Back); Front = Rs(CullMode.Front);
     }
 
+    IDXGIAdapter3 _mem; bool _noMem;
+    IDXGIAdapter3 Memory() { if (_mem == null && !_noMem) try { using var d = Dev.QueryInterface<IDXGIDevice>(); using var a = d.GetAdapter(); _mem = a.QueryInterface<IDXGIAdapter3>(); } catch { _noMem = true; } return _mem; }
+    /// <summary>Megabytes of the card's own memory that Raden uses, and how many Windows lets it have at the moment.</summary>
+    public (long used, long budget) Mem() { try { var i = Memory()?.QueryVideoMemoryInfo(0, MemorySegmentGroup.Local); return i is { } q ? ((long)q.CurrentUsage >> 20, (long)q.Budget >> 20) : (0, 0); } catch { return (0, 0); } }
+    /// <summary>Asks Windows to leave Raden's pictures where they are. Otherwise it moves those that are not in view out of the card when the split of a song fills it, and the next change of scene has to wait until they are back.</summary>
+    public void Hold(bool on) { try { if (Memory() is not { } a) return; var q = a.QueryVideoMemoryInfo(0, MemorySegmentGroup.Local); a.SetVideoMemoryReservation(0, MemorySegmentGroup.Local, on ? Math.Min((ulong)q.AvailableForReservation, (ulong)q.CurrentUsage + (192ul << 20)) : 0); } catch (Exception e) { Log.Write("memory: " + e.Message); } }
+
     // ---------- shaders: compiled from disk, cached by content hash
     sealed class Inc : SharpGen.Runtime.CallbackBase, Include { readonly string _d; public Inc(string d) => _d = d; public Stream Open(IncludeType t, string f, Stream p) => new MemoryStream(File.ReadAllBytes(Path.Combine(_d, f))); public void Close(Stream s) => s.Dispose(); }
     string _commonHash; byte[] Compile(string file, string entry, string prof, string defs) {

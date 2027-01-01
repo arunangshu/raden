@@ -10,10 +10,10 @@ public sealed partial class Hud {
     float _ask;
     /// <summary>Before the first name: whose service it is, and what it may be used for.</summary>
     void NamePanel(HudModel m, float w, float h) {
-        _ask = Ap(_ask, m.AskName ? 1 : 0, m.Dt * 11); if (_ask < .01f) return; const float PW = 600, PH = 268; float a = _ask, x = (w - PW) / 2, y = Math.Max(58, (h - PH) / 2 - 10 + 14 * (1 - a)); _hit.Add((new Rect(0, 0, w, h), "nout")); var box = new Rect(x, y, PW, PH); CatPanel(box, 40, 118, 84, 52, a, .60f); _hit.Add((box, "nbox"));
+        _ask = Ap(_ask, m.AskName ? 1 : 0, m.Dt * 11); if (_ask < .01f) return; const float PW = 600, PH = 268; float a = _ask, x = (w - PW) / 2, y = Math.Max(58, (h - PH) / 2 - 10 + 14 * (1 - a)); _hit.Add((new Rect(0, 0, w, h), "nout")); var box = new Rect(x, y, PW, PH); var hang = Hang("nbox", box, m.Dt); CatPanel(box, 40, 118, 84, 52, a, .60f); _hit.Add((box, "nbox"));
         Kitten(new(x + 52, y + 42), 14, a, true, true); Say("Which Song is This?", x + 80, y + 24, 34, 21, Gold, a); float ty = y + 74; void L(string t, float size, float al, int weight) { Say(t, x + 40, ty, 26, size, Pale, a * al, weight); ty += size > 15 ? 28 : 24; }
-        L("Raden uses Shazam to find the names of songs.", 17, 1, 700); L("It is allowed for personal use only, not for commercial use.", 17, 1, 700); ty += 8; L("Shazam gets a fingerprint of the sound, never the sound itself. From now on", 14, .75f, 500); L("Raden finds the names by itself, until you choose \u201cWithout names\u201d in the menu.", 14, .75f, 500);
-        float cw = Wide("Continue", 16) + 38 * .92f, nw = Wide("Not now", 16) + 38 * .92f, by = y + PH - 62; Chip("nameyes", "Continue", x + PW - 32 - cw, by, 38, a, true, 16); Chip("nameno", "Not now", x + PW - 42 - cw - nw, by, 38, a, false, 16);
+        L("Raden uses Shazam to find the names of songs.", 17, 1, 700); L("It is allowed for personal use only, not for commercial use.", 17, 1, 700); ty += 8; L("Shazam gets a fingerprint of the sound, never the sound itself. From now on", 14, .75f, 500); L("Raden finds the names by itself, until you switch \u201cFind their names\u201d off in the menu.", 14, .75f, 500);
+        float cw = Wide("Continue", 16) + 38 * .92f, nw = Wide("Not now", 16) + 38 * .92f, by = y + PH - 62; Chip("nameyes", "Continue", x + PW - 32 - cw, by, 38, a, true, 16); Chip("nameno", "Not now", x + PW - 42 - cw - nw, by, 38, a, false, 16); End(hang);
     }
     /// <param name="x">Where the title begins.</param> <param name="after">Right end of the record button, or -1 while a recording needs that row.</param>
     void NameRow(HudModel m, float x, float y, float after, float by, float a) {

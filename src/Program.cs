@@ -17,7 +17,7 @@ static class Program {
         if (a.Contains("--onnx-test")) return SplitTest.Any(Arg("--onnx-test"), int.Parse(Arg("--device", "0")));
         if (a.Contains("--scribe-test")) return SplitTest.Scribes(Arg("--scribe-test"), Arg("--raw-audio"), Arg("--models"), int.Parse(Arg("--device", "-1")));
         if (Arg("--update-feed") != null || Arg("--as") != null) Net.Updater.Test(Arg("--update-feed"), Arg("--as")); if (a.Contains("--update-test")) return Net.Updater.Try(Arg("--update-test"));
-        if (Arg("--mic-file") is string mf) Capture.MicFile = mf; if (Arg("--library") is string lib) Audio.Library.Root = Path.GetFullPath(lib); if (a.Contains("--flac-test")) return SplitTest.Pack(Arg("--flac-test"), Arg("--out"));
+        if (Arg("--frames") is string ff) App.FrameFile = Path.GetFullPath(ff); if (Arg("--mic-file") is string mf) Capture.MicFile = mf; if (Arg("--library") is string lib) Audio.Library.Root = Path.GetFullPath(lib); if (a.Contains("--flac-test")) return SplitTest.Pack(Arg("--flac-test"), Arg("--out"));
         if (a.Contains("--echo-test")) return Echo.Test(Arg("--echo-test"));
         if (a.Contains("--name-test")) return Shazam.Test(Arg("--name-test"), double.Parse(Arg("--from") ?? "0", System.Globalization.CultureInfo.InvariantCulture));
         if (a.Contains("--namer-test")) return Namer.Test(Arg("--namer-test"), (Arg("--press") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(q => double.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray());
@@ -25,6 +25,7 @@ static class Program {
         if (a.Contains("--split-test")) return SplitTest.Run(Arg("--split-test"), Arg("--raw-audio"), double.Parse(Arg("--at", "30"), System.Globalization.CultureInfo.InvariantCulture), 5, null, int.Parse(Arg("--device", "0")));
         if (int.TryParse(Arg("--seed"), out int seed)) Stage.Seed = seed;
         if (a.Contains("--shots")) return Shots(Arg("--shots"), Arg("--res", "1600x900"), Arg("--world"), Arg("--shot"), Arg("--at", "6"), Arg("--raw-audio"), a);
+        if (Arg("--paw-test") is string pw) { foreach (int d in new[] { 36, 72, 400 }) foreach (bool s in new[] { false, true }) using (var b = Paws.Draw(s, d)) b.Save(Path.Combine(pw, $"{(s ? "shut" : "open")}{d}.png")); return 0; }
         if (a.Contains("--splash-test")) { Log.Echo = true; for (int i = 0; i < 7; i++) Log.Write($"{Splash.Test(Path.Combine(Arg("--splash-test"), $"splash{i}.png"), new Size(3840, 2160), i, .15f + .12f * i, .2 + i * .17):0.0} ms"); return 0; }
         if (a.Contains("--rig-test")) return RigTest(); if (a.Contains("--rec-test")) return RecTest(Arg("--rec-test")); if (a.Contains("--mic-test")) return MicTest(Arg("--mic-test").Split(',')); if (a.Contains("--hair-test")) return HairTest.Run(Arg("--hair-test") ?? "Dance", Path.Combine(Base, "assets")); if (a.Contains("--step-test")) return StepTest.Run(Arg("--step-test") ?? "Dance,Groove,Royal", Path.Combine(Base, "assets")); if (a.Contains("--dance-test")) return DanceTest(Arg("--dance-test")); if (a.Contains("--slow-test")) return SlowTest(Arg("--style"));
         if (a.Contains("--import-model")) { Log.Echo = true; Actor.ModelFiles.Import(Arg("--import-model")); Log.Write("model added"); return 0; }
