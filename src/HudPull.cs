@@ -12,9 +12,9 @@ public sealed partial class Hud {
     readonly Dictionary<string, Spring> _springs = new(); Vector2 _off; Matrix3x2 _back = Matrix3x2.Identity; /* from the screen back into the box */ int _drawn;
 
     /// <summary>Is this the empty part of a box, where a click does nothing?</summary>
-    public static bool Empty(string id) => id is "panel" or "player" or "gbox" or "gout" or "bpanel" or "bstage" or "kbox" or "kout" or "obox" or "oout" or "nbox" or "nout" or "upbox" or "upout" or "sbox" or "sout" or "help" or "hbox" or "uprun" || id.StartsWith("runner");
+    public static bool Empty(string id) => id is "panel" or "player" or "gbox" or "gout" or "bpanel" or "bstage" or "kbox" or "kout" or "obox" or "oout" or "nbox" or "nout" or "upbox" or "upout" or "edbox" or "edout" or "sbox" or "sout" or "help" or "hbox" or "uprun" || id.StartsWith("runner");
     /// <summary>The box that is pulled at this place, or null when nothing there can be.</summary>
-    public string Pulls(string id) { if (id == null || !Empty(id) || id is "gout" or "kout" or "oout" or "nout" or "upout" or "sout" or "help") return null; if (id == "bstage") id = "bpanel"; return id == "bpanel" && _maxK > .01f ? null : id; }
+    public string Pulls(string id) { if (id == null || !Empty(id) || id is "gout" or "kout" or "oout" or "nout" or "upout" or "sout" or "edout" or "help") return null; if (id == "bstage") id = "bpanel"; return id == "bpanel" && _maxK > .01f ? null : id; }
     public string Hold(string id) {
         id = Pulls(id); if (id == null) return null; if (!_springs.TryGetValue(id, out var s)) _springs[id] = s = new() { Seen = _drawn };
         // the place under the hand is where the box hangs from now on, also when it is caught while it still swings

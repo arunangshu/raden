@@ -49,7 +49,7 @@ public sealed partial class App {
     /// <summary>How long the goodbye can be taken back before the uninstaller begins, and how long it stays after that.</summary>
     public const double ByeWait = 5, ByeLast = 3.2; readonly Farewell Fa = new();
     /// <summary>What would be lost, in words for the box.</summary>
-    string ByeWhy => Rec is { State: not RecState.Idle } ? "Please save or discard your recording first." : Bb.Saving != null ? "The instruments are still being saved." : _keeping >= 0 ? "The changed song is still being saved." : null;
+    string ByeWhy => Rec is { State: not RecState.Idle } ? "Please save or discard your recording first." : Bb.Saving != null ? "The instruments are still being saved." : _keeping >= 0 ? "The changed song is still being saved." : EditWhy;
     void OpenBye() { if (Up.Open || Fa.Open) return; Fa.Look(); Fa.Wipe = false; Fa.Open = true; Fa.Turn(ByeState.Ask, _t); M.Help = false; Wake(); }
     void ByeTick() {
         M.Bye = Fa; M.ByeWait = ByeWhy; if (_byeBack && !Kb.Open) { _byeBack = false; OpenBye(); } if (!Fa.Open) { St.Grief = 0; return; } if (Fa.At < 0) Fa.At = _t; double t = _t - Fa.At; St.Grief = Fa.State switch { ByeState.Ask => Fa.Sure ? 2 : 1, ByeState.Stayed => 0, ByeState.Failed => 1, _ => 2 }; if (Fa.Sure && _t - Fa.SureAt > 7) Fa.Sure = false;

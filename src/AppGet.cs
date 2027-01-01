@@ -4,7 +4,7 @@ namespace Raden;
 
 /// <summary>The box for links and searches: what is typed, what was found, what is chosen.</summary>
 public sealed class GetBox {
-    public enum Phases { Ask, Looking, Choose, Error, Sign } public bool Open, Video, FromPlayer; public Phases Phase; public string Text = "", Step = ""; public float StepP = -1, Scroll; public int Caret, Anchor, Pick; public double Typed; public Findings F, Back; public Song Want; public NetError Error; public bool Focus = true; /// <summary>The way to a sign-in: why it is needed, how the check went (0 nothing yet, 1 asking, 2 good, 3 not good), and what to do with it afterwards.</summary>
+    public enum Phases { Ask, Looking, Choose, Error, Sign } public bool Open, Video, FromPlayer; public Phases Phase; public string Text = "", Step = ""; public float StepP = -1, Scroll; public int Caret, Anchor, Pick, Most = 600; public string Nl = " "; /* what a new line becomes */ public double Typed; public Findings F, Back; public Song Want; public NetError Error; public bool Focus = true; /// <summary>The way to a sign-in: why it is needed, how the check went (0 nothing yet, 1 asking, 2 good, 3 not good), and what to do with it afterwards.</summary>
     public string Why = "", SignSays = ""; public int SignState; public Phases Before; public Action After;
     public readonly ConcurrentDictionary<string, (byte[] px, int w, int h)> Thumbs = new(); public int Version;
     /// <summary>The result that is heard or asked for, or -1; its sound, what is known about it, and what went wrong.</summary>
@@ -13,8 +13,8 @@ public sealed class GetBox {
     public List<(Audio.Thing t, double like)> Own = new(); public volatile HashSet<int> Has = new(); /// <summary>The chosen result has been downloaded before in this form, and the file it became when that is not shown above.</summary>
     public bool Twice; public Audio.Thing Mine;
     public bool Selected => Caret != Anchor; public int From => Math.Min(Caret, Anchor); public int To => Math.Max(Caret, Anchor); public string Marked => Text[From..To];
-    public void Set(string t, bool all) { Text = t.Replace('\n', ' ').Replace("\r", "").Trim(); if (Text.Length > 600) Text = Text[..600]; Caret = Text.Length; Anchor = all ? 0 : Caret; }
-    public void Put(string t) { t = t.Replace("\r", "").Replace('\n', ' ').Replace('\t', ' '); int f = From; Text = Text[..f] + t + Text[To..]; if (Text.Length > 600) Text = Text[..600]; Caret = Anchor = Math.Min(Text.Length, f + t.Length); }
+    public void Set(string t, bool all) { Text = t.Replace('\n', ' ').Replace("\r", "").Trim(); if (Text.Length > Most) Text = Text[..Most]; Caret = Text.Length; Anchor = all ? 0 : Caret; }
+    public void Put(string t) { t = t.Replace("\r", "").Replace("\n", Nl).Replace('\t', ' '); int f = From; Text = Text[..f] + t + Text[To..]; if (Text.Length > Most) Text = Text[..Most]; Caret = Anchor = Math.Min(Text.Length, f + t.Length); }
     public void Move(int to, bool mark) { Caret = Math.Clamp(to, 0, Text.Length); if (!mark) Anchor = Caret; }
     public int Word(int dir) { int i = Caret; if (dir < 0) { while (i > 0 && !char.IsLetterOrDigit(Text[i - 1])) i--; while (i > 0 && char.IsLetterOrDigit(Text[i - 1])) i--; } else { while (i < Text.Length && char.IsLetterOrDigit(Text[i])) i++; while (i < Text.Length && !char.IsLetterOrDigit(Text[i])) i++; } return i; }
 }
@@ -114,9 +114,9 @@ public sealed partial class App {
         if (ct) { if (b == Keys.A) All(); else if (b is Keys.C or Keys.X && g.Selected) { try { Clipboard.SetText(g.Marked); } catch { } if (b == Keys.X) g.Put(""); } return (k & Keys.Alt) == 0; } return false;
     }
     /// <summary>The text field that takes what is typed, or null.</summary>
-    GetBox Typing => Ob.Open ? Ob.Q : Gb.Open && Gb.Focus ? Gb : null; GetBox Field_(string id) => id == "ofield" ? Ob.Q : id == "gfield" ? Gb : null;
+    GetBox Typing => Ed.Open ? Ed.Page == EditPage.Info && !Ed.Busy && !Up.Open ? Ed.At : null : Ob.Open ? Ob.Q : Gb.Open && Gb.Focus ? Gb : null; GetBox Field_(string id) => Ed.Open && Ed.Words && !Ed.Busy && id is { Length: > 2 } && id[0] == 'e' && id[1] is 'f' or 'n' && int.TryParse(id[2..], out int ei) && ei < Ed.Rows.Count ? id[1] == 'n' ? Ed.Rows[ei].Name : Ed.Rows[ei].Q : id == "ofield" ? Ob.Q : id == "gfield" ? Gb : null;
     protected override void OnKeyPress(KeyPressEventArgs e) { base.OnKeyPress(e); if (Typing is not { } g || char.IsControl(e.KeyChar)) return; g.Put(e.KeyChar.ToString()); g.Typed = _t; e.Handled = true; }
     /// <summary>A click into the text puts the caret there.</summary>
-    bool GetGrab(string id, Point at) { if (Gb.Open && PeekGrab(id, at)) return true; if (Field_(id) is not { } g) return false; g.Focus = true; g.Move(Hd.FieldAt(PicX(at.X), g), (ModifierKeys & Keys.Shift) != 0); g.Typed = _t; _grab = id; return true; }
+    bool GetGrab(string id, Point at) { if (Gb.Open && PeekGrab(id, at)) return true; if (Field_(id) is not { } g) return false; if (Ed.Open) Ed.Focus(g); g.Focus = true; g.Move(Hd.FieldAt(PicX(at.X), g), (ModifierKeys & Keys.Shift) != 0); g.Typed = _t; _grab = id; return true; }
     bool GetWheel(string id, int delta) { if (!Gb.Open) return false; Gb.Scroll -= Math.Sign(delta) * 1; return true; }
 }

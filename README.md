@@ -20,7 +20,7 @@ Download **Raden-Setup** from [Releases](https://github.com/arunangshu/raden/rel
 
 Then play music in Spotify, a browser or anything else, and start Raden. It always opens in full screen, with the echo dancers on and the readout visible. Press Esc for a window.
 
-Move the mouse to see the menu. It hides by itself after a moment, or straight away when you click the scene or press Tab. While it is open, the name of the scene is shown at the top. In full screen there is also an Exit button at the bottom right.
+Move the mouse to see the menu. It hides by itself after a moment, or straight away when you click the scene or press Tab. While it is open, the name of the scene is shown at the top. The pink button in the top right corner of the menu closes Raden.
 
 Scene and Moves follow the music while **Auto** is on. The arrows beside the name choose another one, and a click on the name keeps the present one. The last line has the storage, the help page, the update button, and a bin for removing Raden. Rest the mouse on a button to read what it does.
 
@@ -116,6 +116,17 @@ Raden plays MP3, M4A, FLAC, OGG, Opus, WAV, WMA and most videos (MP4, MKV, WebM,
 - **Speed** and **Scale** in the readout have − and + on both sides. Scale moves the music in half tones, up to an octave each way. Speed goes from half to double. Speed leaves the pitch alone, and pitch leaves the speed alone. Hold a button to keep going, and use ↺ to go back.
 - **Save** appears in the player once you have marked a part, changed the pitch or the speed, or switched off instruments in the orchestra. It saves the part or the whole song as you hear it now, as MP3, M4A, FLAC, WAV or WMA. Title, artist and cover go with it, and the change is added to the title, for example "(+3, 0.90×)" or "(0:42–1:10)". When more than one thing is changed, a box lists them, and you choose which of them go into the file. Of a video only the sound is saved.
 
+### Covers and details
+
+- **A cover for every song.** Click the picture in the player to see it large. If the song has none, the same place is empty: click it, choose a picture, then drag and zoom until the square shows the piece you want. You can also drop a picture on the open box, or paste one with Ctrl + V. Raden writes it into the file, so other players show it too.
+- **Save picture** in the large view copies the cover to `Pictures\Raden`.
+- **Change cover** asks first, because the old cover cannot be brought back. Both stand side by side, and **Save the old cover** keeps a copy before you replace it.
+- **The pencil** after the title opens the details: title, artist, album, track, year, genre, composer, comment, and whatever else the file holds. **Add a field** makes room for anything of your own, such as a mood or a language.
+
+This works for songs, videos and recordings: MP3, FLAC, WAV, AIFF, OGG, Opus, M4A, WMA, WMV, MP4, MOV, 3GP, MKV, MKA, WebM and AVI. WebM and AVI have room for details but not for a cover. Plain AAC and a few rare kinds have room for neither, and Raden says so.
+
+Only what you change is written. Sound and picture are copied as they are, without converting them again. Raden first writes a new file beside the old one, compares the two, and only then lets them change places. If anything is not right, your file stays as it was. The name of the file does not change.
+
 ## The orchestra: every instrument by itself
 
 ![The orchestra in the large view: the notes of every instrument, and beside them falling notes on piano keys and a guitar neck, a kitten playing drums, and a violin](installer/img/orchestra.jpg)
@@ -160,7 +171,7 @@ Raden remembers every file of more than 20 seconds that you play: beats, chords,
 
 Every split remembers which model and which version of Raden made it. The orchestra and the storage list show it. When a song was split by a version that heard less, or by the quick model although your computer can do the fine one, Raden says so and offers to write only the notes of guitars and bass again, which takes well under a minute, or to split the song anew. The old split stays until the new one is ready.
 
-There is no size limit. **Storage**, in the last line of the menu, tells how much room everything takes together, and has two pages. **Remembered songs** shows what each song takes in the library and deletes one song, all splits, or everything. Your song files are not touched there. Removing Raden leaves the library in place.
+There is no size limit. **Storage**, in the last line of the menu, tells how much room everything takes together, and has two pages. **Remembered songs** shows every song with its cover and what it takes in the library, and deletes one song, all splits, or everything. A grey cat in the place of the cover means that the file of the song is gone or has moved. Your song files are not touched there. Removing Raden leaves the library in place.
 
 **Downloads** shows the files in `Downloads\Raden` themselves. Tick what you want to see: songs, videos, versions you saved with another pitch, speed or mix, recordings, instruments, notes, and other files. A click plays a song. The folder button shows a file in Windows Explorer, and the bin deletes it after a second press. Deleted files go to the Windows recycle bin.
 

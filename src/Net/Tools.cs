@@ -31,6 +31,8 @@ public static class Tools {
     public static async Task<bool> Renew(Action<string, float> tell, CancellationToken ct) { await _one.WaitAsync(ct); try { var f = new FileInfo(Own("yt-dlp.exe")); if (f.Exists && DateTime.UtcNow - f.LastWriteTimeUtc < TimeSpan.FromHours(6)) return false; _yt = await FetchYtDlp(tell, ct); return true; } finally { _one.Release(); } }
     public static bool Old => _yt != null && DateTime.UtcNow - File.GetLastWriteTimeUtc(_yt) > TimeSpan.FromDays(14);
 
+    /// <summary>Is ffmpeg there already?</summary>
+    public static bool HasFfmpeg => _ff != null && File.Exists(_ff) || File.Exists(Own("ffmpeg\\ffmpeg.exe")) || !Bare && OnPath("ffmpeg.exe") != null;
     /// <summary>The folder of ffmpeg.</summary>
     public static async Task<string> Ffmpeg(Action<string, float> tell, CancellationToken ct) {
         if (_ff != null && File.Exists(_ff)) return _ff; await _one.WaitAsync(ct); try {

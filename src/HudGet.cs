@@ -12,7 +12,7 @@ namespace Raden;
 public sealed partial class Hud {
     const float GW = 760, RowH = 66; const int RowsSeen = 5; float _get, _getH = 250, _rowS, _fieldS; Rect _fieldR; int _thV = -1; readonly Dictionary<string, (ID2D1Bitmap1 b, ID2D1BitmapBrush1 br)> _th = new(); readonly List<(Job j, float a, float p)> _run = new();
     /// <summary>The place in the text that lies under a point of the picture.</summary>
-    public int FieldAt(float px, GetBox g) { var l = Lay(g.Text == "" ? " " : g.Text, 17); l.HitTestPoint(px / _s - _fieldR.Left + _fieldS, 10, out var tr, out _, out var m); return Math.Clamp((int)m.TextPosition + (tr ? (int)m.Length : 0), 0, g.Text.Length); }
+    public int FieldAt(float px, GetBox g) { var (left, off) = _eds.TryGetValue(g, out var q) ? q : (_fieldR.Left, _fieldS); var l = Lay(g.Text == "" ? " " : g.Text, 17); l.HitTestPoint(px / _s - left + off, 10, out var tr, out _, out var m); return Math.Clamp((int)m.TextPosition + (tr ? (int)m.Length : 0), 0, g.Text.Length); }
     public void ShowRow(GetBox g) { g.Scroll = Math.Clamp(g.Scroll, g.Pick - RowsSeen + 1, g.Pick); }
     float CaretX(string t, int at) { if (t == "" || at <= 0) return 0; if (at >= t.Length) return Wide(t, 17); Lay(t, 17).HitTestTextPosition((uint)at, false, out float x, out _, out _); return x; }
     static string Count(long n) => n >= 1_000_000_000 ? $"{n / 1e9:0.#} B" : n >= 1_000_000 ? $"{n / 1e6:0.#} M" : n >= 1000 ? $"{n / 1e3:0.#} K" : n.ToString();

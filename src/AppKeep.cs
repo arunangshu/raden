@@ -9,6 +9,9 @@ public sealed class KeepBox {
     public long Down; int _down = -1; public long Whole => Total + Down; public void Weigh() { if (_down == Shelf.Version) return; _down = Shelf.Version; Down = Shelf.All.Where(t => !t.Away).Sum(t => t.Size); } public long Parts => All.Sum(k => k.Parts) + Loose; public int Rows => Files_ ? Files.Length : All.Count + (Loose > 0 ? 1 : 0);
     /// <summary>The second page: the folder of the downloads, which kinds are ticked there, and what is shown.</summary>
     public bool Files_; public int Hide, Seen = -1, HideSeen; public Thing[] Files = Array.Empty<Thing>(); public int[] Of = new int[7]; public long FilesSize; public bool Ticked(Stuff k) => (Hide >> (int)k & 1) == 0;
+    readonly Dictionary<string, Thing> _faces = new(); static readonly Thing _loose = new() { Kind = Stuff.Parts, Folder = true };
+    /// <summary>What the cover of a remembered song is taken from: its file. Null when that is not there any more.</summary>
+    public Thing Face(Kept k) { if (k == null) return _loose; if (!k.Playable) return null; if (!_faces.TryGetValue(k.File, out var t)) _faces[k.File] = t = new Thing { File = k.File, Kind = Player.VideoExt.Contains(Path.GetExtension(k.File).TrimStart('.').ToLowerInvariant()) ? Stuff.Video : Stuff.Song }; return t; }
     /// <summary>A list that changes must not turn the second press of a button against another file.</summary>
     public void Refill() { if (Seen == Shelf.Version && HideSeen == Hide) return; Seen = Shelf.Version; HideSeen = Hide; var all = Shelf.All.Where(t => !t.Away).ToArray(); var was = Files; Of = new int[7]; foreach (var t in all) Of[(int)t.Kind]++; Files = all.Where(t => Ticked(t.Kind)).ToArray(); FilesSize = Files.Sum(t => t.Size); if (!was.Select(t => t.File).SequenceEqual(Files.Select(t => t.File))) Sure = ""; }
 }
@@ -31,7 +34,7 @@ public sealed partial class App {
         if (id == "kzall") { if (Kb.Files.Length > 0 && Meant(id)) Bin(Kb.Files); return true; } if (id.StartsWith("kz") && int.TryParse(id[2..], out int z)) { if (z < Kb.Files.Length && Meant(id)) Bin(new[] { Kb.Files[z] }); return true; } if (id.StartsWith("kw") && int.TryParse(id[2..], out int w)) { if (w < Kb.Files.Length) ShowFile(Kb.Files[w]); return true; }
         if (id.StartsWith("ky") && int.TryParse(id[2..], out int y)) { if (y < Kb.Files.Length) { var t = Kb.Files[y]; if (t.Plays) { Kb.Open = false; PlayThing(t); } else ShowFile(t); } return true; }
         if (id.StartsWith("kx") && int.TryParse(id[2..], out int x)) { if (x < Kb.All.Count && Meant(id)) Drop(new[] { Kb.All[x] }, false, false); return true; }
-        if (id.StartsWith("kr") && int.TryParse(id[2..], out int r)) { if (r < Kb.All.Count) { var k = Kb.All[r]; if (k.Playable) { Kb.Open = false; OpenFile(k.File); } else Toast("The song file is no longer where it was"); } return true; } return false;
+        if (id.StartsWith("kr") && int.TryParse(id[2..], out int r)) { if (r < Kb.All.Count) { var k = Kb.All[r]; if (k.Playable) { Kb.Open = false; OpenFile(k.File); } else Toast("The file of this song is missing"); } return true; } return false;
     }
     /// <summary>Deletes what is kept of some songs, or only their split instruments. The files of the songs are somewhere else and stay.</summary>
     void Drop(Kept[] ks, bool onlyParts, bool loose) {
