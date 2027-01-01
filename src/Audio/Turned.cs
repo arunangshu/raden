@@ -11,6 +11,15 @@ public sealed class Turned : ISound {
     public Turned Fit(Action<float> progress) { var b = new float[8192]; float top = 0; for (long at = 0; at < Frames; at += b.Length / 2) { Read(at, b); foreach (float v in b) top = Math.Max(top, Math.Abs(v)); progress(at / (float)Frames); } if (top > .99f) _gain = .99f / top; return this; }
 }
 
+/// <summary>A piece out of a longer sound. Both ends fade for five thousandths of a second, so that a cut in the middle of a tone does not click; the beginning and the end of the song stay as they are.</summary>
+public sealed class Piece : ISound {
+    const int Soft = 240; readonly ISound _s; readonly long _from; readonly bool _in, _out; public long Frames { get; }
+    public Piece(ISound s, double a, double b) { _s = s; _from = Math.Clamp((long)Math.Round(a * 48000), 0, s.Frames); Frames = Math.Clamp((long)Math.Round(b * 48000), _from, s.Frames) - _from; _in = _from > 0; _out = _from + Frames < s.Frames; }
+    public void Read(long frame, Span<float> d) {
+        _s.Read(_from + frame, d); for (int i = 0; i < d.Length / 2; i++) { long f = frame + i, left = Frames - 1 - f; float g = f < 0 || left < 0 ? 0 : 1; if (g > 0 && _in && f < Soft) g = (f + .5f) / Soft; if (g > 0 && _out && left < Soft) g = Math.Min(g, (left + .5f) / Soft); if (g != 1) { d[2 * i] *= g; d[2 * i + 1] *= g; } }
+    }
+}
+
 /// <summary>The sound of a song that is played, read through a door of its own: the song may be closed meanwhile, and the sound stays until this is finished.</summary>
 public sealed class PcmAgain : ISound, IDisposable {
     readonly FileStream _f; readonly SafeFileHandle _h; byte[] _tmp = Array.Empty<byte>(); public long Frames { get; }

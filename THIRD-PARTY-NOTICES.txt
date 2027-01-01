@@ -405,6 +405,10 @@ Notes of the single instruments
 ==============================================================================
 Piano, guitar and bass: hf_midi_transcription, by Xavier Riley, MIT. https://github.com/xavriley/hf_midi_transcription
 Changed: converted to ONNX, cut in two halves, and stored with lower precision. These are the files assets\models\write_piano, write_guitar and write_bass.
+write_guitar and write_bass were also trained further for Raden, so that they understand distorted sounds. The sounds for this were made by a program, and taken from these collections (write_bass: only BabySlakh), all under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), and sent through simulated amplifiers. None of the recordings are part of Raden.
+  GuitarSet, by Qingyang Xi, Rachel M. Bittner, Johan Pauwels, Xuzhou Ye and Juan P. Bello. https://zenodo.org/records/3371780
+  Guitar-TECHS, by Hegel Emmanuel Pedroza Villalobos, Termeh Taheri, Wallace Abreu, Ryan Corey and Iran R. Roman. https://zenodo.org/records/14963133
+  BabySlakh, by Ethan Manilow, Gordon Wichern, Prem Seetharaman and Jonathan Le Roux. https://zenodo.org/records/4603870
 Reference: X. Riley, S. Dixon, "Reconstructing the Charlie Parker Omnibook using an audio-to-score automatic transcription pipeline", SMC 2024.
 
 MIT License

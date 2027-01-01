@@ -7,6 +7,11 @@ public sealed class GetBox {
     public enum Phases { Ask, Looking, Choose, Error, Sign } public bool Open, Video, FromPlayer; public Phases Phase; public string Text = "", Step = ""; public float StepP = -1, Scroll; public int Caret, Anchor, Pick; public double Typed; public Findings F, Back; public Song Want; public NetError Error; public bool Focus = true; /// <summary>The way to a sign-in: why it is needed, how the check went (0 nothing yet, 1 asking, 2 good, 3 not good), and what to do with it afterwards.</summary>
     public string Why = "", SignSays = ""; public int SignState; public Phases Before; public Action After;
     public readonly ConcurrentDictionary<string, (byte[] px, int w, int h)> Thumbs = new(); public int Version;
+    /// <summary>The result that is heard or asked for, or -1; its sound, what is known about it, and what went wrong.</summary>
+    public int Heard = -1; public PeekSound Voice; public Peek Now; public string PeekSays = "", Ff; public float PeekP = -1; public NetError PeekError; public double PeekScrub = -1; public readonly ConcurrentDictionary<string, Peek> Peeks = new();
+    /// <summary>What lies on the disk already and fits the song that is asked for, and which results are there too.</summary>
+    public List<(Audio.Thing t, double like)> Own = new(); public volatile HashSet<int> Has = new(); /// <summary>The chosen result has been downloaded before in this form, and the file it became when that is not shown above.</summary>
+    public bool Twice; public Audio.Thing Mine;
     public bool Selected => Caret != Anchor; public int From => Math.Min(Caret, Anchor); public int To => Math.Max(Caret, Anchor); public string Marked => Text[From..To];
     public void Set(string t, bool all) { Text = t.Replace('\n', ' ').Replace("\r", "").Trim(); if (Text.Length > 600) Text = Text[..600]; Caret = Text.Length; Anchor = all ? 0 : Caret; }
     public void Put(string t) { t = t.Replace("\r", "").Replace('\n', ' ').Replace('\t', ' '); int f = From; Text = Text[..f] + t + Text[To..]; if (Text.Length > 600) Text = Text[..600]; Caret = Anchor = Math.Min(Text.Length, f + t.Length); }
@@ -16,18 +21,20 @@ public sealed class GetBox {
 
 /// <summary>The window's part for bringing in songs from the internet.</summary>
 public sealed partial class App {
-    readonly GetBox Gb = new(); readonly List<Job> _jobs = new(); CancellationTokenSource _look; bool _hush; string _lastLink = "";
+    readonly GetBox Gb = new(); readonly List<Job> _jobs = new(); CancellationTokenSource _look; string _lastLink = "";
     /// <summary>The song that another program plays, looked up on YouTube with everything Windows knows about it.</summary>
     void GetPlaying() {
-        Song s; if (MicOnly && Nm.Song is { } h) s = new Song(h.Title, h.Artist, h.Album, h.Length, Nm.Cover, ""); else if (!MediaOn || Np.Title == "") return; else s = new Song(Np.Title, Np.Artist, Np.Album, Np.Length, Np.Art, "", Np.AlbumArtist, Np.Track); if (!MicOnly && Np.Album == "") { var n = Finder.Names(Np.Title, Np.Artist, Np.Length); s = s with { Title = n.Title, Artist = n.Artist, AlbumArtist = "" }; }
-        OpenBox(); Gb.FromPlayer = true; Gb.Want = s; Gb.Set(s.Words, true); Search(s);
+        var s = PlayerSong(); if (s == null) return; OpenBox(); Gb.FromPlayer = true; Gb.Want = s; Gb.Set(s.Words, true); Search(s);
     }
-    void OpenBox() { Stop(); Gb.Open = true; Gb.Phase = GetBox.Phases.Ask; Gb.F = Gb.Back = null; Gb.Want = null; Gb.Error = null; Gb.FromPlayer = false; Gb.After = null; Gb.Video = _set.GetVideo; Gb.Thumbs.Clear(); Gb.Version++; Gb.Focus = true; Gb.Set("", false); M.Help = false; Wake(); _ = Task.Run(async () => { try { await Tools.YtDlp(null, default); } catch { } }); }
+    Song PlayerSong() {
+        Song s; if (MicOnly && Nm.Song is { } h) s = new Song(h.Title, h.Artist, h.Album, h.Length, Nm.Cover, ""); else if (!MediaOn || Np.Title == "") return null; else s = new Song(Np.Title, Np.Artist, Np.Album, Np.Length, Np.Art, "", Np.AlbumArtist, Np.Track); if (!MicOnly && Np.Album == "") { var n = Finder.Names(Np.Title, Np.Artist, Np.Length); s = s with { Title = n.Title, Artist = n.Artist, AlbumArtist = "" }; } return s;
+    }
+    void OpenBox() { Stop(); HushAll(); Gb.Own.Clear(); Gb.Mine = null; Gb.Twice = false; _ownKey = null; Audio.Shelf.Look(); Gb.Peeks.Clear(); Gb.Open = true; Gb.Phase = GetBox.Phases.Ask; Gb.F = Gb.Back = null; Gb.Want = null; Gb.Error = null; Gb.FromPlayer = false; Gb.After = null; Gb.Video = _set.GetVideo; Gb.Thumbs.Clear(); Gb.Version++; Gb.Focus = true; Gb.Set("", false); M.Help = false; Wake(); _ = Task.Run(async () => { try { await Tools.YtDlp(null, default); } catch { } }); }
     void AskLink(string link = null) { OpenBox(); if (link == null) try { var c = Clipboard.ContainsText() ? Clipboard.GetText() : ""; if (c.Length < 600 && Finder.IsLink(c) && c.Trim() != _lastLink) link = c; } catch { } if (link != null) Gb.Set(link, true); }
-    void CloseBox() { Stop(); Gb.Open = false; Gb.F = Gb.Back = null; } void Stop() { _look?.Cancel(); _look = null; }
+    void CloseBox() { Stop(); HushAll(); Gb.Open = false; Gb.F = Gb.Back = null; } void Stop() { _look?.Cancel(); _look = null; }
 
     void Begin(Func<Action<string, float>, CancellationToken, Task<Findings>> what) {
-        Stop(); var me = _look = new CancellationTokenSource(); Gb.Phase = GetBox.Phases.Looking; Gb.Step = "Looking"; Gb.StepP = -1; Gb.Error = null; _ = Task.Run(async () => {
+        Stop(); HushAll(); var me = _look = new CancellationTokenSource(); Gb.Phase = GetBox.Phases.Looking; Gb.Step = "Looking"; Gb.StepP = -1; Gb.Error = null; _ = Task.Run(async () => {
             try { var f = await what((s, p) => { if (_look == me) { Gb.Step = s; Gb.StepP = p; } }, me.Token); _ui.Enqueue(() => { if (_look == me && Gb.Open) Show(f); }); } catch (OperationCanceledException) when (me.IsCancellationRequested) { } catch (Exception e) { if (e is not NetError) Log.Write("look: " + e); _ui.Enqueue(() => { if (_look != me) return; Gb.Error = e as NetError ?? new("other", "That did not work."); Gb.Phase = GetBox.Phases.Error; }); } });
     }
     void Search(Song s) => Begin((t, c) => Finder.Search(s, t, c));
@@ -38,7 +45,7 @@ public sealed partial class App {
 
     void Fetch() {
         if (Gb.Phase != GetBox.Phases.Choose || Gb.F == null || Gb.Pick >= Gb.F.Hits.Count) return; var h = Gb.F.Hits[Gb.Pick]; if (h.Of != null) { Gb.Back = Gb.F; Gb.Want = h.Of; Gb.Set(h.Of.Words, true); Search(h.Of); return; }
-        var s = Gb.F.Want ?? Finder.Names(h.Title, h.Channel, h.Length); if (Rec.State == Audio.RecState.Saving) { Toast("One moment, the recording is being saved"); return; } var j = new Job(h, s, Gb.Video, null); j.Warm();
+        if (_jobs.Any(q => q.State is JobState.Waiting or JobState.Working && q.What.Url == h.Url && q.Video == Gb.Video)) { Toast("This one is on its way already"); return; } var s = Gb.F.Want ?? Finder.Names(h.Title, h.Channel, h.Length); if (Rec.State == Audio.RecState.Saving) { Toast("One moment, the recording is being saved"); return; } Hush(); var j = new Job(h, s, Gb.Video, null); Task<string> soon = null; if (h.Info == null && _ask is { } q && q.Url == h.Url && !q.Failed) { bool pic = Gb.Video; soon = q.Work.ContinueWith(async t => t.IsCompletedSuccessfully && (!t.Result.Quick || t.Result.Good && !pic) && DateTime.UtcNow - t.Result.Asked < TimeSpan.FromHours(3) ? t.Result.Info : pic ? await Finder.Info(h.Url, default) : null).Unwrap(); _ask = null; /* the download takes the answer over */ } j.Warm(soon);
         Dialog(o => { string to = AskPlace(o, s, j.Video); if (to == null) { j.Stop(); return; } j.To = to; _ui.Enqueue(() => { CloseBox(); _jobs.Add(j); j.Start(); Log.Write($"download '{h.Title}' as {(j.Video ? "mp4" : "mp3")}"); }); });
     }
     string AskPlace(IWin32Window o, Song s, bool video) {
@@ -47,15 +54,27 @@ public sealed partial class App {
     }
     string _testDir; // for tests: no dialog, straight into this folder
 
+    // ---- what is there already
+    string _ownKey, _hasKey, _haveKey; int _ownPick;
+    /// <summary>Compares the song that is asked for with the files on the disk: the words while they are typed, then the result that is chosen.</summary>
+    void OwnTick() {
+        int v = Audio.Shelf.Version; if (MediaOn || MicOnly) { string k = v + "|" + (MicOnly ? Nm.Song?.Title + "|" + Nm.Song?.Artist : Np.Title + "|" + Np.Artist + "|" + Math.Round(Np.Length)); if (k != _haveKey) { _haveKey = k; M.Have = PlayerSong() is { } q && Audio.Shelf.Find(q) is { Count: > 0 } f && f[0].like >= Audio.Shelf.Sure; } } else { M.Have = false; _haveKey = null; }
+        if (!Gb.Open) return; bool list = Gb.Phase == GetBox.Phases.Choose && Gb.F is { Hits.Count: > 0 }; string text = Gb.Text.Trim(), key = $"{v}|{Gb.Phase}|{text}|{Gb.Video}|{(list ? Gb.F.GetHashCode() : 0)}"; var hit = list && Gb.Pick < Gb.F.Hits.Count && Gb.F.Hits[Gb.Pick].Of == null ? Gb.F.Hits[Gb.Pick] : null; bool anew = key != _ownKey; if (!anew && Gb.Pick == _ownPick) return; _ownKey = key; _ownPick = Gb.Pick;
+        if (anew) { // the card stays while another result is chosen, so that the rows never move under the mouse
+            Song s = null; bool typing = false; string url = null; if (Gb.Phase == GetBox.Phases.Sign || list && Gb.F.Hits[0].Of != null) { } else if (list) { s = Gb.F.Want ?? (Finder.IsLink(text) || text == "" ? Finder.Names(Gb.F.Hits[0].Title, Gb.F.Hits[0].Channel, Gb.F.Hits[0].Length) : Finder.Typed(text)); url = Gb.F.Hits[0].Url; } else if (Gb.Want != null && text == Gb.Want.Words) s = Gb.Want; else if (Finder.IsLink(text)) url = Finder.Clean(text); else if (text != "") { s = Finder.Typed(text); typing = Gb.Phase == GetBox.Phases.Ask; }
+            var own = Audio.Shelf.Find(s, url, typing, Gb.Video); if (own.Count > 0 && own[0].like >= Audio.Shelf.Sure) own = own.Where(o => o.like >= Audio.Shelf.Sure || Audio.Shelf.Twins(own[0].t, o.t)).Select(o => (o.t, Math.Max(o.like, Audio.Shelf.Sure))).ToList(); Gb.Own = own.Take(2).ToList(); }
+        // the result that is chosen: what the download button would fetch once more
+        var mine = hit == null ? new() : Audio.Shelf.Find(Gb.F.Want ?? Finder.Names(hit.Title, hit.Channel, hit.Length), hit.Url, false, Gb.Video).Where(o => o.like >= Audio.Shelf.Sure).Select(o => o.t).ToList(); foreach (var (t, like) in Gb.Own) if (mine.Count > 0 && like >= Audio.Shelf.Sure && !mine.Contains(t) && Audio.Shelf.Twins(mine[0], t)) mine.Add(t); Gb.Twice = mine.Any(t => t.Kind == Audio.Stuff.Video == Gb.Video); Gb.Mine = mine.FirstOrDefault(t => !Gb.Own.Any(o => o.t == t)); if (mine.Any(t => Gb.Own.Any(o => o.t == t))) Gb.Mine = null;
+        string hk = list ? v + "|" + Gb.F.GetHashCode() : ""; if (hk == _hasKey) return; _hasKey = hk; Gb.Has = new(); if (!list) return; var fd = Gb.F; _ = Task.Run(() => { var has = new HashSet<int>(); for (int i = 0; i < fd.Hits.Count; i++) { var h = fd.Hits[i]; if (Audio.Shelf.Find(h.Of, h.Of == null ? h.Url : null).Any(x => x.like >= (h.Of == null ? 1 : Audio.Shelf.Sure))) has.Add(i); } _ui.Enqueue(() => { if (Gb.F == fd) Gb.Has = has; }); });
+    }
+
     void GetTick(float dt) {
-        M.Get = Gb; M.Jobs = _jobs; if (Gb.Open) _idleT = Math.Min(_idleT, .1f);
-        for (int i = _jobs.Count - 1; i >= 0; i--) { var j = _jobs[i]; if (j.State == JobState.Stopped) { _jobs.RemoveAt(i); Toast("Download stopped"); } else if (j.State == JobState.Done) { _jobs.RemoveAt(i); Toast("Saved " + Path.GetFileName(j.To)); M.ToastT = 3.5f; if (File.Exists(j.To)) { OpenFile(j.To); _hush = true; } } else if (j.State == JobState.Failed && !j.Told) { j.Told = true; Wake(); } }
-        // the same song from the other program would sound at the same time
-        if (_hush && P == null) _hush = false; if (_hush && P.Playing) { _hush = false; if ((_set.Source & Audio.Source.System) != 0 && Np.Has && Np.Playing && Np.CanToggle) { Log.Write("pausing the other player"); Np.Toggle(); } }
+        M.Get = Gb; M.Jobs = _jobs; PeekTick(dt); OwnTick(); if (Gb.Open) _idleT = Math.Min(_idleT, .1f);
+        for (int i = _jobs.Count - 1; i >= 0; i--) { var j = _jobs[i]; if (j.State == JobState.Stopped) { _jobs.RemoveAt(i); Toast("Download stopped"); } else if (j.State == JobState.Done) { _jobs.RemoveAt(i); Toast("Saved " + Path.GetFileName(j.To)); M.ToastT = 3.5f; Audio.Shelf.Look(); if (File.Exists(j.To)) { OpenFile(j.To); } } else if (j.State == JobState.Failed && !j.Told) { j.Told = true; Wake(); } }
     }
     void Retry(Job j) { _jobs.Remove(j); var n = j.Again(); _jobs.Add(n); n.Start(); }
     /// <summary>Shows how to get a sign-in that lasts. YouTube replaces the cookies of a browser that stays open, so they come from a private window that is closed afterwards.</summary>
-    void ShowSign(string why, Action after) { Stop(); if (Gb.Phase != GetBox.Phases.Sign) Gb.Before = Gb.Phase; Gb.Phase = GetBox.Phases.Sign; Gb.Why = why; Gb.SignSays = ""; Gb.SignState = 0; Gb.After = after; Gb.Focus = false; }
+    void ShowSign(string why, Action after) { Stop(); HushAll(); if (Gb.Phase != GetBox.Phases.Sign) Gb.Before = Gb.Phase; Gb.Phase = GetBox.Phases.Sign; Gb.Why = why; Gb.SignSays = ""; Gb.SignState = 0; Gb.After = after; Gb.Focus = false; }
     void PickCookies() => Dialog(o => { using var d = new OpenFileDialog { Title = "Choose the cookies file with your YouTube sign-in", Filter = "Cookies (*.txt)|*.txt", InitialDirectory = Audio.Folders.Downloads, CheckFileExists = true }; if (d.ShowDialog(o) == DialogResult.OK) { var f = d.FileName; _ui.Enqueue(() => TakeCookies(f)); } });
     void TakeCookies(string file) {
         if (!Gb.Open) OpenBox(); if (Gb.Phase != GetBox.Phases.Sign) ShowSign("", null); var bad = Cookies.Import(file); if (bad != null) { Gb.SignState = 3; Gb.SignSays = bad; return; } Gb.SignState = 1; Gb.SignSays = "Asking YouTube"; int v = Gb.Version;
@@ -65,11 +84,12 @@ public sealed partial class App {
     bool GetDo(string id) {
         switch (id) { case "link": AskLink(); return true; case "mget": GetPlaying(); return true; }
         if (id.StartsWith("job")) { int i = int.Parse(id[4..]); if (i >= _jobs.Count) return true; var j = _jobs[i]; if (id[3] == 'x') { if (j.State == JobState.Failed) _jobs.RemoveAt(i); else j.Stop(); } else if (j.Error?.Kind == "auth") { OpenBox(); ShowSign(j.Error.Message, () => { CloseBox(); Retry(j); }); } else Retry(j); return true; }
-        if (id.StartsWith("ask=")) { AskLink(id[4..].Replace('~', ':').Replace('^', ',')); Look(); return true; } if (id.StartsWith("cookies=")) { TakeCookies(id[8..].Replace('~', ':')); return true; } if (id.StartsWith("into=")) { _testDir = id[5..].Replace('~', ':'); return true; } /* for tests */ if (!Gb.Open) return false;
+        if (id.StartsWith("ask=")) { AskLink(id[4..].Replace('~', ':').Replace('^', ',')); Look(); return true; } if (id.StartsWith("type=")) { if (!Gb.Open) OpenBox(); Gb.Set(id[5..], false); return true; } if (id.StartsWith("cookies=")) { TakeCookies(id[8..].Replace('~', ':')); return true; } if (id.StartsWith("into=")) { _testDir = id[5..].Replace('~', ':'); return true; } /* for tests */ if (!Gb.Open) return false; if (PeekDo(id)) return true;
+        if (id.StartsWith("gown") && int.TryParse(id[4..], out int o)) { if (o < Gb.Own.Count) { var t = Gb.Own[o].t; if (File.Exists(t.File)) CloseBox(); PlayThing(t); } return true; } if (id.StartsWith("gowf") && int.TryParse(id[4..], out int d)) { if (d < Gb.Own.Count) ShowFile(Gb.Own[d].t); return true; } if (id == "gowm") { var t = Gb.Mine; if (t != null) { if (File.Exists(t.File)) CloseBox(); PlayThing(t); } return true; }
         if (id.StartsWith("gr") && int.TryParse(id[2..], out int r)) { if (Gb.F != null && r < Gb.F.Hits.Count) { bool twice = r == Gb.Pick && _t - _rowT < .4; Gb.Pick = r; Gb.Focus = false; if (Gb.F.Hits[r].Of != null || twice) Fetch(); _rowT = _t; } return true; }
         switch (id) {
             case "gclose": case "gout": CloseBox(); return true; case "gbox": Gb.Focus = false; return true; case "gfield": Gb.Focus = true; return true; case "gfind": Look(); return true; case "gpaste": try { if (Clipboard.ContainsText()) { Gb.Set(Clipboard.GetText(), false); if (Finder.IsLink(Gb.Text)) Look(); } } catch { } return true;
-            case "gsound": Gb.Video = _set.GetVideo = false; return true; case "gvideo": Gb.Video = _set.GetVideo = true; return true; case "gget": Fetch(); return true; case "gback": if (Gb.Back != null) { Stop(); var b = Gb.Back; Gb.Back = null; Gb.Want = null; _look = new(); Show(b); Gb.Set("", false); } return true;
+            case "gsound": Gb.Video = _set.GetVideo = false; return true; case "gvideo": Gb.Video = _set.GetVideo = true; return true; case "gget": Fetch(); return true; case "gback": if (Gb.Back != null) { Stop(); HushAll(); var b = Gb.Back; Gb.Back = null; Gb.Want = null; _look = new(); Show(b); Gb.Set("", false); } return true;
             case "gagain": if (Gb.Want != null && Gb.Text == Gb.Want.Words) Search(Gb.Want); else Look(); return true; case "gsign": if (Gb.Phase == GetBox.Phases.Error) ShowSign(Gb.Error.Message, () => GetDo("gagain")); else ShowSign("Most songs need no sign-in. YouTube asks for one now and then, and always for some videos.", null); return true;
             case "gpick": PickCookies(); return true; case "gstore1": Web("https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc"); return true; case "gstore2": Web("https://addons.mozilla.org/firefox/addon/cookies-txt/"); return true; case "gcopy": try { Clipboard.SetText("https://www.youtube.com/robots.txt"); Toast("Copied: youtube.com/robots.txt"); } catch { } return true; case "gsback": Gb.Phase = Gb.Before == GetBox.Phases.Looking ? GetBox.Phases.Ask : Gb.Before; Gb.After = null; Gb.Focus = Gb.Phase == GetBox.Phases.Ask; return true; case "gforget": Cookies.Forget(); Toast("The sign-in has been deleted"); return true; }
         return false;
@@ -80,6 +100,7 @@ public sealed partial class App {
         var b = k & Keys.KeyCode; bool sh = (k & Keys.Shift) != 0, ct = (k & Keys.Control) != 0; Gb.Typed = _t; bool list = Gb.Phase == GetBox.Phases.Choose && Gb.F != null; int n = Gb.F?.Hits.Count ?? 0;
         switch (b) {
             case Keys.Escape: CloseBox(); return true; case Keys.F11: SetFull(!_full); return true; case Keys.Return: if (Gb.Phase == GetBox.Phases.Sign) PickCookies(); else if (Gb.Focus || !list) Look(); else Fetch(); return true; case Keys.Tab: Gb.Focus = !Gb.Focus && Gb.Phase != GetBox.Phases.Sign; return true;
+            case Keys.Space when list && !Gb.Focus && !ct: Hear(Gb.Heard >= 0 && Gb.PeekError == null ? Gb.Heard : Gb.Pick); return true; case Keys.Left or Keys.Right when Gb.Voice != null && !Gb.Focus && !ct: PeekSeek(Gb.Voice.Position + (b == Keys.Left ? -5 : 5) / (sh ? 5.0 : 1)); return true;
             case Keys.Down when list: if (Gb.Focus) Gb.Focus = false; else Gb.Pick = Math.Min(n - 1, Gb.Pick + 1); Hd.ShowRow(Gb); return true; case Keys.Up when list: Gb.Pick = Math.Max(0, Gb.Pick - 1); Gb.Focus = false; Hd.ShowRow(Gb); return true; }
         if (ct && b == Keys.V && Gb.Phase != GetBox.Phases.Sign) { try { if (Clipboard.ContainsText()) { if (!Gb.Focus) { Gb.Focus = true; Gb.Move(0, false); Gb.Move(Gb.Text.Length, true); } Gb.Put(Clipboard.GetText().Trim()); } } catch { } return true; } if (!Gb.Focus) return (b is >= Keys.A and <= Keys.Z or >= Keys.D0 and <= Keys.D9 or Keys.Space) || ct;
         switch (b) {
@@ -89,6 +110,6 @@ public sealed partial class App {
     }
     protected override void OnKeyPress(KeyPressEventArgs e) { base.OnKeyPress(e); if (!Gb.Open || !Gb.Focus || char.IsControl(e.KeyChar)) return; Gb.Put(e.KeyChar.ToString()); Gb.Typed = _t; e.Handled = true; }
     /// <summary>A click into the text puts the caret there.</summary>
-    bool GetGrab(string id, Point at) { if (!Gb.Open || id != "gfield") return false; Gb.Focus = true; Gb.Move(Hd.FieldAt(PicX(at.X), Gb), (ModifierKeys & Keys.Shift) != 0); Gb.Typed = _t; _grab = id; return true; }
+    bool GetGrab(string id, Point at) { if (Gb.Open && PeekGrab(id, at)) return true; if (!Gb.Open || id != "gfield") return false; Gb.Focus = true; Gb.Move(Hd.FieldAt(PicX(at.X), Gb), (ModifierKeys & Keys.Shift) != 0); Gb.Typed = _t; _grab = id; return true; }
     bool GetWheel(string id, int delta) { if (!Gb.Open) return false; Gb.Scroll -= Math.Sign(delta) * 1; return true; }
 }

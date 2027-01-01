@@ -15,7 +15,7 @@ public sealed class Pcm : ISound, IDisposable {
     readonly FileStream _f; readonly SafeFileHandle _h; long _n; public long Frames => Interlocked.Read(ref _n); readonly object _lk = new();
     /// <summary>Loudness for the picture of the song: one pair (highest, average) for every 1024 frames.</summary>
     public const int Step = 1024; readonly List<(float hi, float av)> _w = new(); float _hi, _lo; double _sq; int _k; double _loud, _loudW;
-    public string Path_ => _f.Name; public Pcm() { string d = Path.Combine(Log.Dir, "player"); Directory.CreateDirectory(d); foreach (var old in Directory.GetFiles(d, "*.pcm")) try { File.Delete(old); } catch { } _f = new FileStream(Path.Combine(d, Guid.NewGuid().ToString("N") + ".pcm"), FileMode.Create, FileAccess.ReadWrite, FileShare.Read | FileShare.Delete, 1 << 16, FileOptions.DeleteOnClose); _h = _f.SafeFileHandle; }
+    public string Path_ => _f.Name; public Pcm() { string d = Path.Combine(Log.Dir, "player"); Directory.CreateDirectory(d); foreach (var old in Directory.GetFiles(d, "*.pcm")) try { using (new FileStream(old, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } File.Delete(old); } catch { /* another window of Raden is playing it */ } _f = new FileStream(Path.Combine(d, Guid.NewGuid().ToString("N") + ".pcm"), FileMode.Create, FileAccess.ReadWrite, FileShare.Read | FileShare.Delete, 1 << 16, FileOptions.DeleteOnClose); _h = _f.SafeFileHandle; }
     public void Append(byte[] b, int bytes) {
         RandomAccess.Write(_h, b.AsSpan(0, bytes), _n * 4); var s = MemoryMarshal.Cast<byte, short>(b.AsSpan(0, bytes)); lock (_lk) for (int i = 0; i + 1 < s.Length; i += 2) { float m = (s[i] + s[i + 1]) / 65536f; _hi = Math.Max(_hi, Math.Abs(m)); _sq += m * m; if (++_k == Step) { float av = (float)Math.Sqrt(_sq / Step); _w.Add((_hi, av)); if (av > .0015f) { _loud += av * (double)av; _loudW++; } _hi = 0; _sq = 0; _k = 0; } } Interlocked.Add(ref _n, bytes / 4);
     }
@@ -71,7 +71,8 @@ public sealed class Player : ISoundIn {
     // ---- controls
     /// <summary>The song in parts, when it has been split; then this is what is heard.</summary>
     public volatile PartSet Mix;
-    volatile bool _playing = true; bool _pause0; public bool Playing => _playing && Ready; public bool Loop; public float Volume = .8f; public bool Muted; volatile int _semi; double _speed = 1; readonly Transposer _tr = new(); long _seek = -1; readonly object _lk = new(); int _gen; long _genFile; public double Seconds => _total / (double)Rate;
+    volatile bool _playing = true; bool _pause0; public bool Playing => _playing && Ready && !Wait; /// <summary>Ready, but something else has to become quiet first.</summary>
+    public volatile bool Wait; public bool Loop; public float Volume = .8f; public bool Muted; volatile int _semi; double _speed = 1; readonly Transposer _tr = new(); long _seek = -1; readonly object _lk = new(); int _gen; long _genFile; public double Seconds => _total / (double)Rate;
     /// <summary>Half tones up or down; the speed stays.</summary>
     public int Semi { get => _semi; set => _semi = Math.Clamp(value, -Transposer.Most, Transposer.Most); }
     /// <summary>1 is the speed of the song; the pitch stays.</summary>
@@ -101,7 +102,7 @@ public sealed class Player : ISoundIn {
             int n = d.Length / 2, i = 0; d.Clear(); float vol = Muted ? 0 : Volume * Volume; double sp = Speed, runs = _segs.Count > 0 && !_fresh ? _segs[^1].Speed : 0; int semi = _semi; void Halt() { if (runs != 0) Mark(runs = 0); } _fresh = false; if (_segs.Count == 0) Mark(0);
             while (i < n) {
                 if (_seek >= 0 && _g <= 0) { _pos = _seek; _posGen = _gen; _seek = -1; Mark(runs = 0); }
-                bool stop = !_playing || !Ready || _seek >= 0; if (stop && _g <= 0) { Halt(); int z = n - i; _dev += z; i = n; break; }
+                bool stop = !_playing || !Ready || Wait || _seek >= 0; if (stop && _g <= 0) { Halt(); int z = n - i; _dev += z; i = n; break; }
                 long left = (long)Math.Ceiling((Sound.Frames - _pos) / sp); if (left <= 0) { if (!Decoded) { Halt(); _dev += n - i; i = n; break; } _g = 0; if ((Loop || _to > 0) && _seek < 0) { Go(Math.Max(0, _to > 0 ? _from : 0)); continue; } _playing = false; Mark(runs = 0); continue; }
                 if (runs != sp) Mark(runs = sp); int k = (int)Math.Min(Math.Min(n - i, left), 2400); double leave = Leave(sp); bool near = _seek < 0 && _pos < leave; if (near) k = Math.Min(k, Math.Max(1, (int)Math.Ceiling((leave - _pos) / sp))); if (stop) k = Math.Min(k, Math.Max(1, (int)Math.Ceiling(_g * Fade))); _tr.Read(Mix ?? (ISound)Sound, _pos, _blk.AsSpan(0, k * 2), semi, sp); float dg = (stop ? -1f : 1f) / Fade; for (int q = 0; q < k; q++) { _g = Math.Clamp(_g + dg, 0, 1); _v += (vol - _v) * .004f; d[(i + q) * 2] = _blk[q * 2] * _g * _v; d[(i + q) * 2 + 1] = _blk[q * 2 + 1] * _g * _v; } _pos += k * sp; _dev += k; i += k; if (near && _pos >= leave) Round(sp);
             }

@@ -2,7 +2,7 @@ using System.Text.Json;
 namespace Raden.Audio;
 
 /// <summary>One song Raden remembers, as the list of kept songs shows it.</summary>
-public sealed record Kept(string Dir, string Key, string Name, double Seconds, long Size, long Parts, bool Quick, bool Fine, string File, DateTime Used) { public bool Playable => File != "" && System.IO.File.Exists(File); }
+public sealed record Kept(string Dir, string Key, string Name, double Seconds, long Size, long Parts, bool Quick, bool Fine, string File, DateTime Used, string ByQuick = "", string ByFine = "") { public bool Playable => File != "" && System.IO.File.Exists(File); }
 
 /// <summary>What Raden has found out about songs, in ordinary folders under Downloads\Raden\Library: beats, chords, key and mood, and the instruments of split songs as FLAC files. A song is known by its sound, so it may be renamed, moved or given other tags.</summary>
 public static class Library {
@@ -41,7 +41,12 @@ public static class Library {
     public static List<Kept> All() {
         var o = new List<Kept>(); try { if (!Directory.Exists(Root)) return o; foreach (var d in Directory.EnumerateDirectories(Root)) {
             string n = Path.GetFileName(d), key = "", name = n, file = ""; int b = n.LastIndexOf('['); if (b < 0 || !n.EndsWith(']') || n.Length - b != 14) continue; name = n[..b].Trim(); double sec = 0; string f = Path.Combine(d, Info); DateTime used = Directory.GetLastWriteTimeUtc(d); if (File.Exists(f)) try { used = File.GetLastWriteTimeUtc(f); using var j = JsonDocument.Parse(File.ReadAllBytes(f)); var r = j.RootElement; key = r.GetProperty("key").GetString(); sec = r.GetProperty("seconds").GetDouble(); file = r.TryGetProperty("file", out var x) ? x.GetString() ?? "" : ""; } catch { }
-            string q = Path.Combine(d, PartSet.Sub(false)), p = Path.Combine(d, PartSet.Sub(true)); long parts = Weight(q) + Weight(p); o.Add(new(d, key == "" ? n[(b + 1)..^1] : key, name, sec, Weight(d), parts, PartSet.Whole(q), PartSet.Whole(p), file, used)); } } catch (Exception e) { Log.Write("library: " + e.Message); } o.Sort((a, b) => b.Used.CompareTo(a.Used)); return o;
+            string q = Path.Combine(d, PartSet.Sub(false)), p = Path.Combine(d, PartSet.Sub(true)); long parts = Weight(q) + Weight(p); o.Add(new(d, key == "" ? n[(b + 1)..^1] : key, name, sec, Weight(d), parts, PartSet.Whole(q), PartSet.Whole(p), file, used, PartSet.MadeIn(q), PartSet.MadeIn(p))); } } catch (Exception e) { Log.Write("library: " + e.Message); } o.Sort((a, b) => b.Used.CompareTo(a.Used)); return o;
+    }
+    static readonly Dictionary<string, (DateTime at, string file, string name, double sec)> _files = new();
+    /// <summary>Where the songs lay that have been played before, with their names and lengths.</summary>
+    public static List<(string file, string name, double sec)> Files() {
+        var o = new List<(string, string, double)>(); try { if (!Directory.Exists(Root)) return o; foreach (var d in Directory.EnumerateDirectories(Root)) { string f = Path.Combine(d, Info); if (!File.Exists(f)) continue; try { var at = File.GetLastWriteTimeUtc(f); if (!_files.TryGetValue(f, out var k) || k.at != at) { using var j = JsonDocument.Parse(File.ReadAllBytes(f)); var r = j.RootElement; string S(string n) => r.TryGetProperty(n, out var x) ? x.GetString() ?? "" : ""; k = _files[f] = (at, S("file"), S("artist") != "" ? S("artist") + " - " + S("title") : S("title"), r.GetProperty("seconds").GetDouble()); } if (k.file != "") o.Add((k.file, k.name, k.sec)); } catch { } } } catch (Exception e) { Log.Write("library: " + e.Message); } return o;
     }
     /// <summary>Room left on the disk of the library.</summary>
     public static long Free { get { try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Root))).AvailableFreeSpace; } catch { return -1; } } }

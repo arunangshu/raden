@@ -16,7 +16,7 @@ public sealed class Found { public string Url = "", Title = "", Channel = "", Th
 public sealed record Findings(List<Found> Hits, Song Want, string Heading, bool Direct);
 
 /// <summary>Searches YouTube, and reads what a link stands for. Of services with protected music (Spotify, Apple Music, Deezer, ...) only the public description of the song is read, never the music.</summary>
-public static class Finder {
+public static partial class Finder {
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture; public static readonly string[] Base = { "--ignore-config", "--no-update", "--encoding", "utf-8", "--no-colors", "--socket-timeout", "15" };
     static string S(this JsonElement e, string k) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(k, out var v) ? v.ValueKind == JsonValueKind.String ? v.GetString() : v.ValueKind == JsonValueKind.Number ? v.ToString() : "" : ""; static double D(this JsonElement e, string k) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0; static JsonElement? O(this JsonElement e, params string[] path) { foreach (var k in path) { if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty(k, out var v)) return null; e = v; } return e; } static IEnumerable<JsonElement> L(this JsonElement? e) => e is { ValueKind: JsonValueKind.Array } a ? a.EnumerateArray() : Enumerable.Empty<JsonElement>();
 
@@ -52,6 +52,9 @@ public static class Finder {
         string t = Regex.Replace(title, @"\s*[\(\[【][^\)\]】]*\b(official|lyrics?|video|audio|visuali[sz]er|hd|hq|4k|mv|m/v|remaster(ed)?|color coded)\b[^\)\]】]*[\)\]】]", "", RegexOptions.IgnoreCase); t = Regex.Replace(t, @"\s*[|｜]\s*(official|lyrics?|full (video|song)|hd|4k|video).*$", "", RegexOptions.IgnoreCase); t = Regex.Replace(t, @"\s+official (music |lyric )?(video|audio)\s*$", "", RegexOptions.IgnoreCase).Trim(); if (t == "") t = title; string a = Regex.Replace(channel ?? "", @"( - Topic|VEVO| Official)$", ""); var m = Regex.Match(t, @"^(.{1,70}?)\s+[-–—]\s+(.{1,})$"); return channel != null && channel.EndsWith(" - Topic") || !m.Success ? new(t, a, "", length) : new(m.Groups[2].Value.Trim(' ', '"', '“', '”'), m.Groups[1].Value.Trim(), "", length);
     }
 
+    /// <summary>Words somebody has typed: "artist - title", or just words.</summary>
+    public static Song Typed(string text) { var w = Regex.Match(text.Trim(), @"^(.+?)\s+[-–—]\s+(.+)$"); return w.Success ? new Song(w.Groups[2].Value, w.Groups[1].Value) : new Song(text.Trim()); }
+
     // ---- links
     public static bool IsLink(string s) => Regex.IsMatch(s.Trim(), @"^(https?://|spotify:)\S+$", RegexOptions.IgnoreCase) || Regex.IsMatch(s.Trim(), @"^(www\.|m\.|music\.|open\.|youtu\.be/)\S+\.?\S*/\S+$", RegexOptions.IgnoreCase);
     /// <summary>YouTube links without everything that is not the video: the list it came from, the place in it, who shared it.</summary>
@@ -61,7 +64,7 @@ public static class Finder {
     }
     /// <summary>What a link stands for: something to fetch at once, or a song to search on YouTube.</summary>
     public static async Task<Findings> Look(string text, Action<string, float> tell, CancellationToken ct) {
-        if (!IsLink(text)) { var w = Regex.Match(text.Trim(), @"^(.+?)\s+[-–—]\s+(.+)$"); return (await Search(w.Success ? new Song(w.Groups[2].Value, w.Groups[1].Value) : new Song(text.Trim()), tell, ct)) with { Want = null }; } /* typed words are no title: the names come from the video */
+        if (!IsLink(text)) { return (await Search(Typed(text), tell, ct)) with { Want = null }; } /* typed words are no title: the names come from the video */
         string url = Clean(text); var u = new Uri(url); string host = u.Host.ToLowerInvariant(); if (host is "spotify.link" or "spotify.app.link" or "link.deezer.com" or "deezer.page.link" or "on.soundcloud.com" or "tidal.link" or "apple.co" or "link.tospotify.com") { tell?.Invoke("Following the link", -1); url = Clean(await Follow(url, ct)); u = new Uri(url); host = u.Host.ToLowerInvariant(); }
         tell?.Invoke("Reading the link", -1); Findings Album(string name, IEnumerable<Song> songs) { var l = songs.Where(s => s.Title != "").Select(s => new Found { Title = s.Title, Channel = s.Artist, Length = s.Length, Thumb = s.ArtUrl, Of = s }).ToList(); if (l.Count == 0) throw new NetError("gone", "There are no songs behind this link."); return new(l, null, name, false); }
         try {
@@ -79,7 +82,7 @@ public static class Finder {
         if (j.O("live_status")?.GetString() is "is_live" or "is_upcoming") throw new NetError("gone", "This is a live broadcast. It can be fetched when it is over."); var f = Entry(j) ?? new Found { Url = url, Title = j.S("title"), Channel = j.S("uploader") }; f.Url = url; f.Info = j.GetRawText(); if (f.Site == "") f.Site = j.S("extractor_key"); string art = j.S("artist"), tr = j.S("track"); var n = tr != "" ? new Song(tr, art, j.S("album"), f.Length) : Names(f.Title, art != "" ? art : f.Channel, f.Length); return new(new() { f }, n with { ArtUrl = j.S("thumbnail") }, "", true);
     }
     /// <summary>What yt-dlp needs for fetching a video, asked for ahead of time.</summary>
-    public static async Task<string> Info(string url, CancellationToken ct) { bool tube = url.Contains("youtube.com"); string yt = await Tools.YtDlp(null, ct), js = tube ? await Tools.Js(null, ct) : null; return await Signed(async c => (await Json(yt, new[] { "--no-playlist" }.Concat(c).Append("--").Append(url).ToArray(), ct, 70, js)).Item1.GetRawText(), tube, ct); }
+    public static async Task<string> Info(string url, CancellationToken ct, Action<string, float> tell = null, bool quick = false) { bool tube = url.Contains("youtube.com"); string yt = await Tools.YtDlp(tell, ct), js = tube && !quick ? await Tools.Js(tell, ct) : null; /* quick: half the time, for the sound it is mostly enough */ return await Signed(async c => (await Json(yt, new[] { "--no-playlist" }.Concat(tube && quick ? new[] { "--extractor-args", "youtube:skip=hls,dash,translated_subs" } : Array.Empty<string>()).Concat(c).Append("--").Append(url).ToArray(), ct, 70, js)).Item1.GetRawText(), tube, ct); }
     /// <summary>For tests: as if YouTube always insisted.</summary>
     public static bool Force;
     /// <summary>First as a stranger; only if YouTube insists, with the stored sign-in.</summary>
@@ -114,6 +117,7 @@ public static class Finder {
         ("gone", "This video is not there any more.", new[] { "video unavailable", "has been removed", "no longer available", "video is not available", "video is unavailable", "account associated with this video" }), ("gone", "There is nothing behind this link.", new[] { "http error 404", "http error 410" }),
         ("gone", "This has not started yet.", new[] { "premieres in", "live event will begin", "will begin in" }),
         ("drm", "This music is protected.", new[] { "drm protect", "is known to use drm", "[drm]" }),
+        ("refused", "YouTube refuses this video at the moment. Please try again.", new[] { "unable to download video data: http error 403" }),
         ("site", "Raden cannot fetch from this site.", new[] { "unsupported url", "no video could be found", "no media found", "no video formats found", "unable to extract", "http error 403: forbidden (caused by" }),
         ("engine", "YouTube has changed something. Raden has to renew yt-dlp first.", new[] { "challenge solving failed", "only images are available", "requested format is not available", "nsig extraction", "signature extraction", "http error 403", "failed to extract any player response", "please report this issue" }),
         ("network", "The internet cannot be reached at the moment.", new[] { "getaddrinfo", "urlopen error", "timed out", "connection reset", "unable to download webpage", "connection refused", "remote end closed", "temporary failure", "unable to connect", "ssl" }) };

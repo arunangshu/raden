@@ -96,17 +96,17 @@ Press 0 to let the mood choose. Epic music goes back and forth between the last 
 
 ## Playing a file
 
-Click the file button under Listen to, press U, or drop a file on the window. Raden plays MP3, M4A, FLAC, OGG, Opus, WAV, WMA and most videos (MP4, MKV, WebM, AVI).
+Click the file button under Listen to, press U, or drop a file on the window. Raden plays MP3, M4A, FLAC, OGG, Opus, WAV, WMA and most videos (MP4, MKV, WebM, AVI). Music from other programs, such as Spotify or a browser, is paused just before the file begins, as long as it shows up in the media controls of Windows.
 
 - Raden reads the whole song first, so chords and beats are exact and appear in time. The next chords are shown on the wave.
 - Drag on the wave to move. Pull the mouse up or down while dragging for finer steps.
-- **Repeat a part (A–B)**, for practising. Click the A–B button where the part starts and again where it ends, or press A and B. Shift and a drag along the wave marks a part at once. The part lies on the wave as a box with cat ears, and you can drag both of its edges. The marks keep to the nearest beat, so the part goes round in time, also when the song is slower or in another scale. For an exact place without the beat, pull the mouse up or down while you drag an edge. Another click on the button plays the whole song again.
+- **Repeat a part (A–B)**, for practising. Click the A–B button where the part starts and again where it ends, or press A and B. Shift and a drag along the wave marks a part at once. The part lies on the wave as a box with cat ears, and you can drag both of its edges. The marks keep to the nearest beat, so the part goes round in time, also when the song is slower or in another scale. For an exact place without the beat, pull the mouse up or down while you drag an edge. Another click on the button plays the whole song again. **Save part** in the player saves only what lies between the marks.
 - **Speed** and **Scale** in the readout have − and + on both sides. Scale moves the music in half tones, up to an octave each way. Speed goes from half to double. Speed leaves the pitch alone, and pitch leaves the speed alone. Hold a button to keep going, and use ↺ to go back.
-- **Save** appears in the player once you have changed the pitch or the speed, or switched off instruments in the orchestra. It saves the whole song as you hear it now, as MP3, M4A, FLAC, WAV or WMA. Title, artist and cover go with it, and the change is added to the title, for example "(+3, 0.90×)".
+- **Save** appears in the player once you have marked a part, changed the pitch or the speed, or switched off instruments in the orchestra. It saves the part or the whole song as you hear it now, as MP3, M4A, FLAC, WAV or WMA. Title, artist and cover go with it, and the change is added to the title, for example "(+3, 0.90×)" or "(0:42–1:10)". When more than one thing is changed, a box lists them, and you choose which of them go into the file. Of a video only the sound is saved.
 
 ## The orchestra: every instrument by itself
 
-![The orchestra in the large view: falling notes on piano keys and a guitar neck, a kitten playing drums, and a violin](installer/img/orchestra.jpg)
+![The orchestra in the large view: the notes of every instrument, and beside them falling notes on piano keys and a guitar neck, a kitten playing drums, and a violin](installer/img/orchestra.jpg)
 
 Press **Split** in the player, or O. Raden takes the song apart, gives every instrument a seat and writes down what it plays, while the music goes on.
 
@@ -115,20 +115,23 @@ Press **Split** in the player, or O. Raden takes the song apart, gives every ins
 | Quick | Voice, piano, guitar, bass, drums, others | Less than two minutes on a fast graphics card, longer on a processor alone | Nothing special |
 | Fine | Also strings, winds, keys, bells, sitar, acoustic and electric guitar apart | About six minutes | A graphics card with 12 GB |
 
+Raden learns from every split how long your computer takes, and tells you before it starts. The latest splits count most.
+
 - **Listen:** each player has a headphone that works like a checkbox. Only the ticked ones play. When none is ticked, all of them play. Rest the mouse on a player to change its volume.
-- **Watch:** ticking a headphone also opens an animation of that instrument, with the notes arriving as they are played. To open one without changing the sound, click the picture of the player.
-- **Large:** the button to the left of the close button, or F, makes the orchestra fill the window. The dance scene then lies blurred behind it and is drawn very small, which leaves the graphics card free. Up to four animations fit side by side there, and two in the small box.
-- **Letters:** each note is a letter, and the dashes behind it show how long it lasts, one for every half beat. A letter without a line is in the middle octave, so C is C4. One line above is an octave higher, two lines below are two octaves lower.
+- **Watch:** ticking a headphone also opens an animation of that instrument, with the notes arriving as they are played. The eye beside the headphone shows and hides it. To watch an instrument without changing the sound, rest the mouse on it and press only its eye.
+- **Large:** the button to the left of the close button, or F, makes the orchestra fill the window. The dance scene then lies blurred behind it and is drawn very small, which leaves the graphics card free. The animations stand beside the lines of notes there. Up to four fit in the large view and two in the small box; when you open one more, the oldest closes its eye.
+- **Letters:** each note is a letter, and the dashes behind it show how long it lasts, one for every half beat. A letter without a line is in the middle octave, so C is C4. One line above is an octave higher, two lines below are two octaves lower. The instruments you have chosen get more room, so that all tones of their chords have a line of their own.
+- **Guitars and bass** show what a piano cannot do. When a tone is bent, slid or trembles, its line moves with it, and a curve joins two notes that were played with one stroke. When the amplifier distorts, the line becomes jagged and glows.
 - **Staff:** the same notes on a staff. Guitar and bass are written an octave higher than they sound, as usual.
 - Turn the wheel over the notes to zoom, and click in the lines of notes to jump there. The notes follow the pitch and the speed you have chosen.
-- **Save** one instrument or all of them as MP3, M4A, FLAC, WAV or WMA, or the notes as a MIDI file for a notation program. If the pitch or the speed is changed at that moment, Raden shows what is different and asks whether to save it **Changed** or **Original**.
+- **Save** one instrument or all of them as MP3, M4A, FLAC, WAV or WMA, or the notes as a MIDI file for a notation program. If the pitch or the speed is changed at that moment, Raden shows what is different and asks whether to save it **Changed** or **Original**. Every line can be left out with a click, so you can keep the slower speed but the scale of the song. If a part is marked, it also asks whether you want only the part or the whole song, and the notes are cut to match.
 - **Save your mix, for example for karaoke.** Choose some instruments with the headphones, or turn some down, and press Save. You can save the song as you hear it in one file, such as "(without voice)", only the chosen instruments as separate files, or every instrument. This also works together with another pitch and speed, **Changed** or **Original**.
 - **Readout:** with I, speed, scale, chord and mood stay beside the orchestra, in the large view too. Without it, the head of the orchestra shows the song, the time, the tempo with a small metronome, the scale and the speed while the mouse rests.
 
 | Instrument | Animation |
 | --- | --- |
 | Piano, keys | A keyboard, and notes that fall on the keys |
-| Guitars, bass, sitar | The neck, and notes that fall on the right string and fret |
+| Guitars, bass, sitar | The neck, and notes that fall on the right string and fret, each tone of a chord on its own string. Slides move along the string, bends push it aside, and distortion makes the pickups glow |
 | Drums | A kitten behind a drum kit, whose sticks land with the music |
 | Voice | A kitten that sings its way along the melody |
 | Winds | Pan pipes that breathe leaves |
@@ -137,17 +140,25 @@ Press **Split** in the player, or O. Raden takes the song apart, gives every ins
 | Others | Stars that fall into a pond |
 | Effects | Northern lights that follow the loudness |
 
-The notes are written by neural networks and are not free of mistakes. Clear single instruments come out best, and distorted guitars and dense chords worst. Which string and fret a guitarist really used cannot be heard, so Raden picks a comfortable fingering.
+The notes are written by neural networks and are not free of mistakes. Clear single instruments come out best, and dense chords worst. Which string and fret a guitarist really used cannot be heard, so Raden picks a comfortable fingering.
 
 ## What Raden keeps
 
 Raden remembers every file of more than 20 seconds that you play: beats, chords, key, mood, and the split instruments as FLAC files. The next time, all of it is there at once. It lies in `Raden\Library` inside your Downloads folder, one folder for each song. Raden knows a song by its sound, so you can rename the file, move it or change its tags.
 
-There is no size limit. **Storage**, in the last line of the menu, shows what each song takes and deletes one song, all splits, or everything. The song files themselves are never touched. Removing Raden from Windows leaves the library in place.
+Every split remembers which model and which version of Raden made it. The orchestra and the storage list show it. When a song was split by a version that heard less, or by the quick model although your computer can do the fine one, Raden says so and offers to write only the notes of guitars and bass again, which takes well under a minute, or to split the song anew. The old split stays until the new one is ready.
+
+There is no size limit. **Storage**, in the last line of the menu, has two pages. **Remembered songs** shows what each song takes in the library and deletes one song, all splits, or everything. Your song files are not touched there. Removing Raden from Windows leaves the library in place.
+
+**Downloads** shows the files in `Downloads\Raden` themselves. Tick what you want to see: songs, videos, versions you saved with another pitch, speed or mix, recordings, instruments, notes, and other files. A click plays a song. The folder button shows a file in Windows Explorer, and the bin deletes it after a second press. Deleted files go to the Windows recycle bin.
 
 ## Songs from a link
 
 Click the chain under Listen to, press Ctrl + V with a link, or drop it on the window. For YouTube and most other sites you choose video (MP4, up to 720p) or audio only (MP3). For Spotify and similar sites Raden reads only the title and shows matching videos to choose from. While the computer plays a song, the download button in the panel at the bottom left does the same for that song.
+
+**Already downloaded?** Raden compares the song you look for with the files in `Downloads\Raden` and with the songs it has played before. If one fits, it stands above the results, and **Play it** opens it at once. This also works while you type, and when the file has a slightly different name. Results and album songs that you have carry a small mark, and so does the download button in the panel at the bottom left. You can still download a song again.
+
+**Listen before you download.** Rest the mouse on a result and press the play button on its picture, or press Space for the chosen one. The row opens and the sound begins at the part that people play again most, marked with a heart. Click or drag along the line to hear another part; the higher the line, the more often that part is played again. The picture shows what happens in the video at that moment. Until you press play it is only the thumbnail. Your own song and the music of other programs wait meanwhile and go on afterwards. Not every site tells which part is popular or has such pictures; then the preview begins about a third of the way in. Raden asks about the chosen result ahead of time, so that one usually starts at once, and the others need a few seconds.
 
 You choose the place in the normal Windows save window. Raden then downloads the file and plays it. The first time, it fetches [yt-dlp](https://github.com/yt-dlp/yt-dlp), and FFmpeg and Deno if they are missing. Most songs need no sign-in. If YouTube insists on one, Raden says so and shows the steps for making a cookie file, which it stores encrypted for your Windows account. Such a sign-in wears out after a while. Raden notices this and asks for a new one.
 
@@ -195,6 +206,7 @@ Please record only what you are allowed to.
 | Up, Down | Volume |
 | U, Ctrl + O | Play a file |
 | Ctrl + V, Ctrl + L | Open a link |
+| Space, ← → in the results | Listen to the chosen result, 5 seconds back or on |
 | D | Download the song that the computer plays |
 | O | In a file: the orchestra |
 | F | In the orchestra: fill the window, or small again |
@@ -288,7 +300,7 @@ The MIT licence does not cover the work of other people that Raden uses, which i
 - **Beat tracking:** [Beat This!](https://github.com/CPJKU/beat_this), CPJKU, MIT.
 - **Notes:** [Basic Pitch](https://github.com/spotify/basic-pitch), Spotify, Apache 2.0.
 - **Splitting a song:** [Demucs](https://github.com/adefossez/demucs), Meta, MIT, and [DeFormer](https://github.com/facebookresearch/DeFormer), Meta FAIR, CC BY-NC 4.0.
-- **Notes of single instruments:** [hf_midi_transcription](https://github.com/xavriley/hf_midi_transcription), Xavier Riley, MIT; [ADTOF](https://github.com/MZehren/ADTOF) for drums, M. Zehren and others, and [GAME](https://github.com/openvpi/GAME) for singing, Team OpenVPI, both CC BY-NC-SA 4.0. All converted to ONNX and made smaller.
+- **Notes of single instruments:** [hf_midi_transcription](https://github.com/xavriley/hf_midi_transcription), Xavier Riley, MIT. Its guitar and bass networks were trained further for Raden, so that they understand distorted sounds, with [GuitarSet](https://zenodo.org/records/3371780) (Q. Xi and others), [Guitar-TECHS](https://zenodo.org/records/14963133) (H. Pedroza and others) and [BabySlakh](https://zenodo.org/records/4603870) (E. Manilow and others), all CC BY 4.0. [ADTOF](https://github.com/MZehren/ADTOF) for drums, M. Zehren and others, and [GAME](https://github.com/openvpi/GAME) for singing, Team OpenVPI, both CC BY-NC-SA 4.0. All converted to ONNX and made smaller.
 - **Chords:** [BTC](https://github.com/jayg996/BTC-ISMIR19), Jonggwon Park and others, MIT.
 - **Finding the voice:** [Spleeter](https://github.com/deezer/spleeter), Deezer, MIT.
 - **Song names:** Shazam, an Apple service. The fingerprint follows [shazam-for-real](https://github.com/AlekseyMartynov/shazam-for-real) by Aleksey Martynov, ISC.

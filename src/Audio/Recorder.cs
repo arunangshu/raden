@@ -93,7 +93,8 @@ public sealed class Recorder {
 public static class Folders {
     [DllImport("shell32.dll")] static extern int SHGetKnownFolderPath(in Guid id, uint flags, nint token, out nint path);
     public static string Downloads { get { nint p = 0; try { if (SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, 0, out p) == 0) return Marshal.PtrToStringUni(p); } catch { } finally { if (p != 0) Marshal.FreeCoTaskMem(p); } return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"); } }
-    public static string Raden { get { string d = Path.Combine(Downloads, "Raden"); try { Directory.CreateDirectory(d); return d; } catch { return Environment.GetFolderPath(Environment.SpecialFolder.MyMusic); } } }
+    /// <summary>Another place than the usual one, for tests.</summary>
+    public static string Else; public static string Raden { get { if (Else != null) return Else; string d = Path.Combine(Downloads, "Raden"); try { Directory.CreateDirectory(d); return d; } catch { return Environment.GetFolderPath(Environment.SpecialFolder.MyMusic); } } }
     /// <summary>A file name that Windows accepts.</summary>
     public static string Clean(string s) { foreach (char c in Path.GetInvalidFileNameChars()) s = s.Replace(c, ' '); s = string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim(' ', '.'); return s.Length > 120 ? s[..120] : s; }
 }

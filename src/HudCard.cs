@@ -62,7 +62,7 @@ public sealed partial class Hud {
         else Say(ready ? $"Listening ahead for beats and chords  {p.Progress * 100:0} %" : !p.Decoded ? $"Opening the file  {p.Progress / .3f * 100:0} %" : $"Finding every beat and chord  {(p.Progress - .3f) / .7f * 100:0} %", x + 4, ly, LH, 15.5f, Pale, a * .9f, 500);
         if (ready) WaveTip(m, pos, len, x, sy, W0, SH, a);
     }
-    static bool Turned(HudModel m, bool ready) => ready && m.P.Decoded && (m.P.Speed != 1 || m.P.Semi != 0 || m.Keeping >= 0 || m.P.Mix is { Mixed: true });
+    static bool Turned(HudModel m, bool ready) => ready && m.P.Decoded && (m.P.Speed != 1 || m.P.Semi != 0 || m.Keeping >= 0 || m.P.Mix is { Mixed: true } || m.P.Marks.b >= 0);
     void ShapeOf(Player p, double len) { if (_shapeOf == p && p.Sound.Frames - _shapeN <= 48000 * 4 && !(p.Decoded && _shapeN != p.Sound.Frames)) return; _shapeOf = p; _shapeN = p.Sound.Frames; p.Sound.Shape(_hi, _av, (long)(len * 48000)); float mx = 1e-4f; for (int i = 0; i < Bars; i++) mx = Math.Max(mx, _hi[i] * .45f + _av[i]); for (int i = 0; i < Bars; i++) _hi[i] = MathF.Pow((_hi[i] * .45f + _av[i]) / mx, .85f); }
     /// <summary>The volume: a leek, white at the root and green at the leaves.</summary>
     void Leek(float x, float y, float w, float v, float a) {

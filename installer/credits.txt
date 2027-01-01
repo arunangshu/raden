@@ -9,7 +9,7 @@ Mood and genre: Essentia models, Music Technology Group, UPF, CC BY-NC.
 Beat tracking: Beat This!, CPJKU, MIT. Chords: BTC, Jonggwon Park and others, MIT. Finding the voice: Spleeter, Deezer, MIT.
 Notes: Basic Pitch, Spotify, Apache 2.0.
 Splitting a song: Demucs, Meta, MIT, and DeFormer, Meta FAIR, CC BY-NC 4.0.
-Notes of single instruments: hf_midi_transcription by Xavier Riley, MIT. ADTOF by M. Zehren and others, and GAME by Team OpenVPI, both CC BY-NC-SA 4.0.
+Notes of single instruments: hf_midi_transcription by Xavier Riley, MIT; guitar and bass were trained further with GuitarSet, Guitar-TECHS and BabySlakh, all CC BY 4.0. ADTOF by M. Zehren and others, and GAME by Team OpenVPI, both CC BY-NC-SA 4.0.
 Skies and textures: Poly Haven, CC0. Moon: NASA SVS, LROC.
 Landscape elevation: Terrain Tiles, courtesy of Mapzen.
 Fonts: Zen Maru Gothic and Noto Sans Egyptian Hieroglyphs, OFL 1.1.

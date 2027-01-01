@@ -2,8 +2,19 @@ using System.Numerics;
 using Microsoft.ML.OnnxRuntime;
 namespace Raden.Audio;
 
-/// <summary>A note that was written down: begin and end in seconds, MIDI pitch (drums: the drum), strength 0..1.</summary>
-public readonly record struct PNote(double On, double Off, int Pitch, float Vel);
+/// <summary>A note that was written down: begin and end in seconds, MIDI pitch (drums: the drum), strength 0..1.
+/// Way: how its tone moves while it sounds, for strings that are bent or slid along; null when it stays where it is.</summary>
+public readonly record struct PNote(double On, double Off, int Pitch, float Vel, Way Way = null) {
+    /// <summary>Reached by a glide from the note before, without a new stroke.</summary>
+    public bool Tied => Way is { Tied: true }; /// <summary>How many half tones the tone is away from its pitch at a moment of the song.</summary>
+    public float Bend(double t) => Way == null ? 0 : Way.At(t - On);
+}
+/// <summary>The movement of a tone: a step every 20 ms, twelve to the half tone.</summary>
+public sealed class Way(sbyte[] c, bool tied) {
+    public const double Step = .02; public const float Unit = 1 / 12f; public readonly sbyte[] C = c; public readonly bool Tied = tied;
+    public float At(double t) { if (C.Length == 0) return 0; double x = Math.Clamp(t / Step, 0, C.Length - 1); int i = (int)x; float f = (float)(x - i); return (C[i] * (1 - f) + C[Math.Min(i + 1, C.Length - 1)] * f) * Unit; }
+    public float Most => C.Length == 0 ? 0 : C.Max(v => Math.Abs((int)v)) * Unit;
+}
 
 /// <summary>Changes the sample rate by up/down with a long windowed sinc; output sample 0 lies exactly on input sample 0.</summary>
 public sealed class Resampler {
@@ -47,18 +58,24 @@ public sealed class KeyNet {
     public static KeyNet Of(string dir, string name, int dev) { lock (All) return All.TryGetValue(name, out var k) ? k : All[name] = new(dir, name, dev); }
     /// <summary>Opens it and lets it run once on silence. Opened later, when the split already fills the card, it would hold up the picture.</summary>
     public void Warm(int frames, int bands) { lock (this) { if (_a != null) return; using var q = OrtValue.CreateTensorValueFromMemory(new float[frames * bands], new long[] { 1, frames, bands }); Run(q); } }
-    public float[][] Run(OrtValue mel) { _a ??= Nets.Open(Path.Combine(_dir, $"write_{_name}_a.onnx"), _dev); _b ??= Nets.Open(Path.Combine(_dir, $"write_{_name}_b.onnx"), -1); using var h = _a.Run(_ro, new[] { "mel" }, new[] { mel }, Mid); using var r = _b.Run(_ro, Mid, h, Out); return r.Select(v => v.GetTensorDataAsSpan<float>().ToArray()).ToArray(); }
+    readonly object _one = new(); /* the card takes one at a time */ public float[][] Run(OrtValue mel) { IDisposableReadOnlyCollection<OrtValue> h = null; lock (_one) { _a ??= Nets.Open(Path.Combine(_dir, $"write_{_name}_a.onnx"), _dev); _b ??= Nets.Open(Path.Combine(_dir, $"write_{_name}_b.onnx"), -1); if (_dev >= 0) h = _a.Run(_ro, new[] { "mel" }, new[] { mel }, Mid); } h ??= _a.Run(_ro, new[] { "mel" }, new[] { mel }, Mid); using var _h = h; using var r = _b.Run(_ro, Mid, h, Out); return r.Select(v => v.GetTensorDataAsSpan<float>().ToArray()).ToArray(); }
 }
 
 /// <summary>Piano, guitar and bass: a network that hears where notes begin, end and sound (Kong et al. 2021; weights by Riley et al.). 10 s at a time, a hundred steps a second.</summary>
 public sealed class KeyScribe : Scribe {
-    const int Rate = 16000, N = 2048, Hop = 160, Mel = 229, T = 1001, Step = 800, Edge = 100; readonly KeyNet _net; readonly int _shift, _lo, _hi; readonly float _gate; readonly Resampler _rs = new(Rate, 44100); readonly List<float> _x = new(); readonly List<float> _mel = new(), _pk = new(); long _x0, _frame, _mel0, _done; readonly float[] _in = new float[T * Mel]; readonly OrtValue _iv; readonly Fft _fft = new(N);
+    const int Rate = 16000, N = 2048, Hop = 160, Mel = 229, T = 1001, Step = 800, Edge = 100; readonly KeyNet _net; readonly int _shift, _lo, _hi; readonly float _gate; readonly Resampler _rs = new(Rate, 44100); readonly List<float> _x = new(); readonly List<float> _mel = new(), _pk = new(); long _x0, _frame, _mel0, _done; readonly Fft _fft = new(N);
     static readonly float[] Win = Enumerable.Range(0, N).Select(i => .5f - .5f * MathF.Cos(MathF.Tau * i / N)).ToArray(); static readonly (int from, float[] w)[] Bank = Slaney(); readonly float[][] _w = { new float[N / 2 + 1], new float[Mel] };
     // what is sounding: since when, how strong; the last frames of every curve for finding peaks
     readonly double[] _on = Enumerable.Repeat(-1.0, 88).ToArray(); readonly float[] _vel = new float[88]; readonly List<float[]> _o = new(), _f = new(), _t = new(), _v = new(); long _row0; const float ThOn = .3f, ThOff = .3f, ThFr = .1f;
+    /// <summary>The guitar network tells by the strength whether a tone was struck or only slid, bent or hammered to: then it belongs to the one before.</summary>
+    public bool Strokes; /// <summary>So sure the network has to be that a note begins.</summary>
+    public float Sure = ThOn; /// <summary>Above zero: a tone that stays this clear is a note even when its beginning was hard to make out, as under much distortion, and it only ends when it really fades.</summary>
+    public float Hold; /// <summary>How sure the beginning of such a tone has to be at least.</summary>
+    public float Near = .1f; /// <summary>Above zero, for a bass: it mostly plays one tone at a time, so the strongest one counts fully even when the network is not sure of it, if it is at least this clear.</summary>
+    public float Lone; readonly List<float[]> _raw = new(); const int Run = 8, Back = 14; readonly int[] _run = new int[88]; readonly long[] _shut = Enumerable.Repeat(-99L, 88).ToArray(); readonly List<PNote> _past = new(); static readonly Way Slur = new(Array.Empty<sbyte>(), true);
     public int Skipped, Ran; public void Warm() => _net.Warm(T, Mel);
     /// <summary>shift: corrects networks that write in another octave; low..high: the notes the instrument has; gate: quieter than this is not worth writing down.</summary>
-    public KeyScribe(KeyNet net, int shift, int low, int high, float gate) { _net = net; _shift = shift; _lo = low; _hi = high; _gate = gate; _iv = OrtValue.CreateTensorValueFromMemory(_in, new long[] { 1, T, Mel }); for (int i = 0; i < N / 2; i++) _x.Add(0); _x0 = -N / 2; }
+    public KeyScribe(KeyNet net, int shift, int low, int high, float gate) { _net = net; _shift = shift; _lo = low; _hi = high; _gate = gate; for (int i = 0; i < N / 2; i++) _x.Add(0); _x0 = -N / 2; }
     static (int, float[])[] Slaney() {
         static double M(double f) => f < 1000 ? f * 3 / 200 : 15 + Math.Log(f / 1000) * 27 / Math.Log(6.4); static double H(double m) => m < 15 ? m * 200 / 3 : 1000 * Math.Exp(Math.Log(6.4) / 27 * (m - 15)); double a = M(30), b = M(8000); var p = Enumerable.Range(0, Mel + 2).Select(i => H(a + (b - a) * i / (Mel + 1))).ToArray();
         return Enumerable.Range(0, Mel).Select(m => { var w = new List<float>(); int from = -1; for (int k = 0; k <= N / 2; k++) { double f = k * (double)Rate / N, v = Math.Min((f - p[m]) / (p[m + 1] - p[m]), (p[m + 2] - f) / (p[m + 2] - p[m + 1])) * 2 / (p[m + 2] - p[m]); if (v > 0) { if (from < 0) from = k; w.Add((float)v); } else if (from >= 0) break; } return (Math.Max(0, from), w.ToArray()); }).ToArray();
@@ -70,23 +87,31 @@ public sealed class KeyScribe : Scribe {
             int a = (int)(_frame * Hop - N / 2 - _x0); float pk = 0; for (int i = 0; i < N; i++) { float v = _x[a + i]; pk = Math.Max(pk, Math.Abs(v)); _fft.Re[i] = v * Win[i]; _fft.Im[i] = 0; } _pk.Add(pk); if (pk < 1e-5f) for (int m = 0; m < Mel; m++) _mel.Add(-100); else { _fft.Run(); var s = _w[0]; for (int k = 0; k <= N / 2; k++) s[k] = _fft.Re[k] * _fft.Re[k] + _fft.Im[k] * _fft.Im[k]; for (int m = 0; m < Mel; m++) { var (f, w) = Bank[m]; float v = 0; for (int k = 0; k < w.Length; k++) v += w[k] * s[f + k]; _mel.Add(Db(v)); } }
             _frame++; if (a > 1 << 16) { _x.RemoveRange(0, a); _x0 += a; } }
     }
+    const int Lanes = 4; /// <summary>Windows that are complete go through the network side by side: its remembering half uses one core for each.</summary>
     void Work(bool end) {
+        var jobs = new Queue<(long from, long a, long upto, Task<float[][]> net)>(); void Take() {
+            var (from, a, upto, net) = jobs.Dequeue(); var r = net?.GetAwaiter().GetResult(); for (long f = from; f < upto; f++) { int i = (int)(f - a) * 88; float[] Row(int c) { var q = new float[88]; if (r != null) Array.Copy(r[c], i, q, 0, 88); return q; } _o.Add(Row(0)); _t.Add(Row(1)); (Lone > 0 ? _raw : _f).Add(Row(2)); _v.Add(Row(3)); } Scan(); }
         while (true) {
-            long a = Math.Max(0, _done - Edge); if (_frame <= _done || !end && _frame < a + T) return; int have = (int)Math.Min(T, _frame - a), use = end && _frame <= a + T ? (int)_frame : (int)(a + T - Edge); long upto = end && _frame <= a + T ? _frame : a + T - Edge; float pk = 0; int at = (int)(a - _mel0); for (int i = 0; i < have; i++) pk = Math.Max(pk, _pk[at + i]);
-            float[] on = null, of = null, fr = null, ve = null; if (pk > _gate) { float g = 20 * MathF.Log10(Math.Min(.7f / pk, 12)); for (int i = 0; i < T; i++) for (int m = 0; m < Mel; m++) _in[i * Mel + m] = i < have ? Math.Max(-100, _mel[(at + i) * Mel + m] + g) : -100; var r = _net.Run(_iv); (on, of, fr, ve) = (r[0], r[1], r[2], r[3]); Ran++; } else Skipped++;
-            for (long f = _done; f < upto; f++) { int i = (int)(f - a) * 88; float[] Row(float[] s) { var q = new float[88]; if (s != null) Array.Copy(s, i, q, 0, 88); return q; } _o.Add(Row(on)); _t.Add(Row(of)); _f.Add(Row(fr)); _v.Add(Row(ve)); }
-            _done = upto; Scan(); long keep = Math.Max(0, _done - Edge); int cut = (int)(keep - _mel0); if (cut > 0) { _mel.RemoveRange(0, cut * Mel); _pk.RemoveRange(0, cut); _mel0 = keep; } if (end && upto == _frame) return; }
+            long a = Math.Max(0, _done - Edge); if (_frame <= _done || !end && _frame < a + T) break; int have = (int)Math.Min(T, _frame - a); long upto = end && _frame <= a + T ? _frame : a + T - Edge; float pk = 0; int at = (int)(a - _mel0); for (int i = 0; i < have; i++) pk = Math.Max(pk, _pk[at + i]);
+            Task<float[][]> net = null; if (pk > _gate) { var x = new float[T * Mel]; float g = 20 * MathF.Log10(Math.Min(.7f / pk, 12)); for (int i = 0; i < T; i++) for (int m = 0; m < Mel; m++) x[i * Mel + m] = i < have ? Math.Max(-100, _mel[(at + i) * Mel + m] + g) : -100; net = Task.Run(() => { using var v = OrtValue.CreateTensorValueFromMemory(x, new long[] { 1, T, Mel }); return _net.Run(v); }); Ran++; } else Skipped++;
+            jobs.Enqueue((_done, a, upto, net)); _done = upto; long keep = Math.Max(0, _done - Edge); int cut = (int)(keep - _mel0); if (cut > 0) { _mel.RemoveRange(0, cut * Mel); _pk.RemoveRange(0, cut); _mel0 = keep; } if (jobs.Count >= Lanes) Take(); if (end && upto == _frame) break; }
+        while (jobs.Count > 0) Take();
     }
     int _scan; // next row to look at, counted from _row0
     void Scan() {
-        for (; _scan + 4 < _o.Count; _scan++) {
+        if (Lone > 0) for (int n = _f.Count; n + 4 < _raw.Count; n++) { var s = new float[88]; int a = Math.Max(0, n - 4), b = n + 4; for (int i = a; i <= b; i++) for (int k = 0; k < 88; k++) s[k] += _raw[i][k] / (b - a + 1); float top = s.Max(), all = Math.Max(top, Lone); var q = new float[88]; for (int k = 0; k < 88; k++) q[k] = s[k] >= top * .6f ? Math.Min(1, _raw[n][k] / all) : _raw[n][k] * .3f; _f.Add(q); }
+        bool Stays(int n, int k) { float s = 0; for (int i = 2; i < 8; i++) s += _f[n + i][k]; return s > 6 * (Lone > 0 ? .3f : .4f); } int ahead = Hold > 0 ? 8 : 4; for (; _scan + ahead < _f.Count; _scan++) {
             int n = _scan; double t = (_row0 + n) / 100.0; var o = _o[n]; for (int k = 0; k < 88; k++) {
-                float v = o[k]; bool hit = n >= 2 && v > ThOn && v >= _o[n - 1][k] && _o[n - 1][k] >= _o[n - 2][k] && v >= _o[n + 1][k] && _o[n + 1][k] >= _o[n + 2][k] && (v > _o[n - 1][k] || v > _o[n + 1][k]);
-                if (_on[k] >= 0 && !hit) { double age = t - _on[k]; float q = _t[n][k]; bool ends = age > .005 && _f[n][k] <= ThFr || age > .025 && n >= 4 && q > ThOff && q >= _t[n - 1][k] && _t[n - 1][k] >= _t[n - 2][k] && _t[n - 2][k] >= _t[n - 3][k] && q >= _t[n + 1][k] && _t[n + 1][k] >= _t[n + 2][k] && _t[n + 2][k] >= _t[n + 3][k]; if (ends) Close(k, t); }
-                if (hit) { float l = _o[n - 1][k], r = _o[n + 1][k], d = (r - l) / Math.Max(1e-6f, v - Math.Min(l, r)) / 2; double at = t + Math.Clamp(d, -1, 1) / 100; if (_on[k] >= 0) Close(k, Math.Max(_on[k] + .02, at - .01)); _on[k] = Math.Max(0, at); _vel[k] = _v[n][k]; } } }
-        int cut = Math.Max(0, _scan - 6); if (cut > 400) { foreach (var l in new[] { _o, _t, _f, _v }) l.RemoveRange(0, cut); _row0 += cut; _scan -= cut; } double u = (_row0 + _scan) / 100.0; foreach (double q in _on) if (q >= 0) u = Math.Min(u, Math.Max(q, u - 6)); Until = u;
+                float v = o[k]; bool hit = n >= 2 && v > Sure && v >= _o[n - 1][k] && _o[n - 1][k] >= _o[n - 2][k] && v >= _o[n + 1][k] && _o[n + 1][k] >= _o[n + 2][k] && (v > _o[n - 1][k] || v > _o[n + 1][k]);
+                if (_on[k] >= 0 && !hit) { double age = t - _on[k]; float q = _t[n][k]; bool ends = age > .005 && _f[n][k] <= ThFr || age > .025 && n >= 4 && q > ThOff && q >= _t[n - 1][k] && _t[n - 1][k] >= _t[n - 2][k] && _t[n - 2][k] >= _t[n - 3][k] && q >= _t[n + 1][k] && _t[n + 1][k] >= _t[n + 2][k] && _t[n + 2][k] >= _t[n + 3][k] && !(Hold > 0 && Stays(n, k)); if (ends) { Close(k, t); _run[k] = 0; _shut[k] = _row0 + n; } }
+                if (hit) { float l = _o[n - 1][k], r = _o[n + 1][k], d = (r - l) / Math.Max(1e-6f, v - Math.Min(l, r)) / 2; double at = t + Math.Clamp(d, -1, 1) / 100; if (_on[k] >= 0) Close(k, Math.Max(_on[k] + .02, at - .01)); _on[k] = Math.Max(0, at); _vel[k] = _v[n][k]; _run[k] = 0; }
+                else if (Hold > 0 && _on[k] < 0) { _run[k] = _f[n][k] > Hold ? _run[k] + 1 : 0; if (_run[k] >= Run) { int b = (int)Math.Max(Math.Max(0, n - Back), _shut[k] + 1 - _row0); for (int i = b + 1; i < n; i++) if (_o[i][k] > _o[b][k]) b = i; if (_o[b][k] >= Near) { _on[k] = (_row0 + b) / 100.0; _vel[k] = _v[b][k]; _run[k] = 0; } else _run[k]--; } } } }
+        int cut = Math.Max(0, _scan - Back - 2); if (cut > 400) { foreach (var l in new[] { _o, _t, _f, _v, _raw }) if (l.Count >= cut) l.RemoveRange(0, cut); _row0 += cut; _scan -= cut; } double u = Math.Max(0, (_row0 + _scan - (Hold > 0 ? Back + 1 : 0)) / 100.0); foreach (double q in _on) if (q >= 0) u = Math.Min(u, Math.Max(q, u - 6)); Until = u;
     }
-    void Close(int k, double t) { int p = k + 21 + _shift; if (p >= _lo && p <= _hi && t - _on[k] > .03) Fresh.Add(new(_on[k], t, p, Math.Clamp(_vel[k], .05f, 1))); _on[k] = -1; }
+    void Close(int k, double t) { int p = k + 21 + _shift; if (p >= _lo && p <= _hi && t - _on[k] > .03) Put(new(_on[k], t, p, Math.Clamp(_vel[k], .05f, 1))); _on[k] = -1; }
+    void Put(PNote n) {
+        if (!Strokes) { Fresh.Add(n); return; } if (n.Vel < .5f) { PNote b = default; double near = 9; foreach (var q in _past) { int d = Math.Abs(q.Pitch - n.Pitch); double gap = Math.Abs(q.Off - n.On); if (d is >= 1 and <= 12 && gap < .07 && q.On < n.On - .04 && gap + d * .002 < near) { near = gap + d * .002; b = q; } } n = near < 9 ? n with { Vel = b.Vel, Way = Slur } : n with { Vel = Math.Max(n.Vel, .35f) }; } Fresh.Add(n); _past.Add(n); if (_past.Count > 40) _past.RemoveAt(0);
+    }
     void Flush() { double t = (_row0 + _o.Count) / 100.0; for (int k = 0; k < 88; k++) if (_on[k] >= 0) Close(k, t); Until = t; }
 }
 

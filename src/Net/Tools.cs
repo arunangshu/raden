@@ -63,6 +63,9 @@ public static class Tools {
         using var p = new Process { StartInfo = i }; p.OutputDataReceived += (_, e) => { if (e.Data != null) line?.Invoke(e.Data); }; p.ErrorDataReceived += (_, e) => { if (e.Data != null) err?.Invoke(e.Data); }; p.Start(); lock (_live) _live.Add(p); p.StandardInput.Close(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
         using var end = CancellationTokenSource.CreateLinkedTokenSource(ct); if (seconds > 0) end.CancelAfter(seconds * 1000); try { await p.WaitForExitAsync(end.Token); return p.ExitCode; } catch (OperationCanceledException) { Kill(p); if (ct.IsCancellationRequested) throw; throw new NetError("network", "That took too long. Please try again."); } finally { lock (_live) _live.Remove(p); }
     }
+    /// <summary>Starts a program that hands out sound or pictures instead of lines. Close ends it.</summary>
+    public static Process Open(string exe, IEnumerable<string> args, Action<string> err = null) { var i = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Path.GetTempPath() }; foreach (var a in args) i.ArgumentList.Add(a); var p = new Process { StartInfo = i }; p.ErrorDataReceived += (_, e) => { if (e.Data != null) err?.Invoke(e.Data); }; p.Start(); lock (_live) _live.Add(p); p.BeginErrorReadLine(); return p; }
+    public static void Close(Process p) { lock (_live) if (!_live.Remove(p)) return; try { if (!p.HasExited) Kill(p); } catch { } p.Dispose(); }
     static readonly List<Process> _live = new(); static void Kill(Process p) { try { p.Kill(true); p.WaitForExit(3000); } catch { } } public static void StopAll() { Process[] l; lock (_live) l = _live.ToArray(); foreach (var p in l) Kill(p); }
 }
 
