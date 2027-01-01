@@ -12,7 +12,7 @@ public sealed partial class Hud {
 
     void Controls(HudModel m, float right, float y, float a) {
         const float PW = 446, LX = 98, BH = 30, ROW = 38, GAP = 6; float x = right - PW, top = y + 34, end = right - 22, yy = top + 20, bx = 0; bool mic = m.P == null && m.Source == Source.Mic; float W_(string t) => Wide(t, 15) + BH * .92f;
-        _menuH = 20 + ROW * (8 + (mic ? 1 : 0)) + 8; var box = new Rect(x, top, PW, _menuH); var hang = Hang("panel", box, m.Dt); CatPanel(box, 40, 104, 76, 46, a, .48f); _hit.Add((box, "panel"));
+        _menuH = 20 + ROW * (8 + (mic ? 1 : 0)) + 8 + 22; var box = new Rect(x, top, PW, _menuH); var hang = Hang("panel", box, m.Dt); CatPanel(box, 40, 104, 76, 46, a, .48f); _hit.Add((box, "panel"));
         void Row(string label) { Say(label, x + 24, yy, BH, 15, Gold, a, 700); bx = x + LX; } void Next() => yy += ROW;
         void B(string id, string t, bool on, string hint = "") { float w = W_(t); Chip(id, t, bx, yy, BH, a, on, 15); if (hint != "") Hint(new(bx, yy, w, BH), hint); bx += w + GAP; }
         void Pic(string id, string g, bool on, string hint) { Icon(id, g, bx, yy, BH, a, Pale, 13.5f, on); Hint(new(bx, yy, BH, BH), hint); bx += BH + GAP; }
@@ -32,7 +32,7 @@ public sealed partial class Hud {
         Row("View"); B("full", "Full screen", m.Full, "F11"); B(m.FreeCam ? "cam0" : "cam1", "Free camera", m.FreeCam, m.FreeCam ? "Give the camera back to the director" : "Look around by yourself"); B("shot", "Next shot", false, "Another view (V)"); Next();
         Row("Quality"); void Ql(int i, string t) => B("q" + i, t, m.Quality == i, (i < 0 ? $"As the graphics card allows, now {m.Tier.ToLowerInvariant()}. " : "") + m.Picture); Ql(-1, "Auto"); Ql(0, "Low"); Ql(1, "Medium"); Ql(2, "High"); Next();
         Row("Timing"); B("off-", "–", false, "Earlier (←)"); B("off0", (m.OffsetMs > 0 ? "+" : m.OffsetMs < 0 ? "−" : "") + Math.Abs(m.OffsetMs) + " ms", false, "Back to the usual value"); B("off+", "+", false, "Later (→)"); if (mic) B("offm", "Measure", false, "Raden measures how late the microphone is"); Next();
-        Row("Settings"); B("keep", m.Keep is { Total: > 0 } kb ? "Storage: " + Bytes(kb.Total) : "Storage", false, "Songs and splits that Raden remembers"); Pic("help", "\uE897", false, "All keys, and the thanks (H)"); UpIcon(m, new Rect(bx, yy, BH, BH), a); End(hang);
+        Row("Settings"); B("keep", m.Keep is { Total: > 0 } kb ? "Storage: " + Bytes(kb.Total) : "Storage", false, "Songs and splits that Raden remembers"); Pic("help", "\uE897", false, "All keys, and the thanks (H)"); UpIcon(m, new Rect(bx, yy, BH, BH), a); Next(); { string by = $"Raden v{Updater.Mine} from Arunangshu"; float bw = Wide(by, 13.5f, 500) + 20, lx = x + (PW - bw) / 2; Paw(new(lx + 6, yy + 7), 5.6f, Pink, a); Say(by, lx + 20, yy - 5, 24, 13.5f, Pale, a * .8f, 500); } End(hang);
     }
 
     /// <summary>Asks for a new version. When there is one, it hops and glows until it is clicked; during the download it turns, with the progress around it.</summary>

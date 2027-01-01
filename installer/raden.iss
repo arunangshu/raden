@@ -269,11 +269,11 @@ begin
   { 2: menu and keys }
   P := CreateCustomPage(P.ID, 'The menu and the keys', 'Move the mouse to see the menu. Click the scene to hide it');
   PH := H;
-  PW := PH * 693 div 581;
+  PW := PH * 693 div 613;
   if PW > W * 48 div 100 then
   begin
     PW := W * 48 div 100;
-    PH := PW * 581 div 693;
+    PH := PW * 613 div 693;
   end;
   AddPicture(P, 'menu.png', 0, 0, PW, PH);
   X := PW + ScaleX(18);
