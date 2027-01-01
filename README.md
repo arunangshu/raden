@@ -8,6 +8,8 @@ Raden is the Japanese craft of inlaying mother-of-pearl into black lacquer, and 
 
 It can also play your own music and video files, with the chords worked out beforehand, take a song apart and show the notes of every instrument, fetch songs from a link, and record what the computer plays.
 
+Created by **Arunangshu Karmakar**.
+
 ## Install
 
 Download **Raden-Setup** from [Releases](https://github.com/arunangshu/raden/releases/latest) and run it. It shows how to use Raden, then installs it.
@@ -276,7 +278,7 @@ The model's terms allow it inside a fan-made game, so please do not sell a build
 
 ## Credits and licences
 
-**The code is free to reuse** under the [MIT licence](LICENSE): everything in `src` and `shaders`, the build files and the installer script.
+Raden © 2026 Arunangshu Karmakar. **The code is free to reuse** under the [MIT licence](LICENSE): everything in `src` and `shaders`, the build files and the installer script.
 
 The MIT licence does not cover the work of other people that Raden uses, which is everything in `assets` and the pictures in `installer/img`. Those keep their own terms, listed below. Some allow only non-commercial use, so the finished app, with everything in it, is for personal, non-commercial use.
 
