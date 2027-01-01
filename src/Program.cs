@@ -16,6 +16,7 @@ static class Program {
         if (a.Contains("--split-work")) { Log.Name = "parts"; if (Arg("--parent") is string pp) { var up = System.Diagnostics.Process.GetProcessById(int.Parse(pp)); new Thread(() => { up.WaitForExit(); Environment.Exit(3); }) { IsBackground = true }.Start(); } return SplitWork.Run(Arg("--split-work"), Arg("--into"), Arg("--models", Path.Combine(Base, "assets/models")), a.Contains("--fine"), int.Parse(Arg("--device", "0")), double.Parse(Arg("--upto", "0"), System.Globalization.CultureInfo.InvariantCulture)); }
         if (a.Contains("--onnx-test")) return SplitTest.Any(Arg("--onnx-test"), int.Parse(Arg("--device", "0")));
         if (a.Contains("--scribe-test")) return SplitTest.Scribes(Arg("--scribe-test"), Arg("--raw-audio"), Arg("--models"), int.Parse(Arg("--device", "-1")));
+        if (Arg("--update-feed") != null || Arg("--as") != null) Net.Updater.Test(Arg("--update-feed"), Arg("--as")); if (a.Contains("--update-test")) return Net.Updater.Try(Arg("--update-test"));
         if (Arg("--mic-file") is string mf) Capture.MicFile = mf; if (Arg("--library") is string lib) Audio.Library.Root = Path.GetFullPath(lib); if (a.Contains("--flac-test")) return SplitTest.Pack(Arg("--flac-test"), Arg("--out"));
         if (a.Contains("--echo-test")) return Echo.Test(Arg("--echo-test"));
         if (a.Contains("--name-test")) return Shazam.Test(Arg("--name-test"), double.Parse(Arg("--from") ?? "0", System.Globalization.CultureInfo.InvariantCulture));

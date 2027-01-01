@@ -20,6 +20,17 @@ Then play music in Spotify, a browser or anything else, and start Raden. It alwa
 
 Move the mouse to see the menu. It hides by itself after a moment, or straight away when you click the scene or press Tab. While it is open, the name of the scene is shown at the top. In full screen there is also an Exit button at the bottom right.
 
+### New versions
+
+Each time Raden starts, it asks GitHub whether there is a newer version. If there is one, it shows what has changed since yours:
+
+- **Update** downloads the installer in the background, so you can go on using Raden. Move the mouse to see how far it is. When the file is complete and matches its checksum, the box comes back with **Install now**. Raden then closes, installs the new version and opens it. Your settings stay. If Raden is in Program Files, Windows asks for permission once.
+- **Not now** closes the box until the next start. The button stays at the top of the menu. An installer that is already downloaded is kept and checked again, so it does not have to be downloaded twice.
+
+Raden keeps only the newest installer, and deletes it once it is installed. If a download is cut off, it goes on from there next time. Cancel deletes it.
+
+Without internet, or when there is nothing new, you see nothing. This came with 1.1.1, so if you have 1.0.0 or 1.1.0, please install the newest version by hand once.
+
 ## What drives what
 
 | In the music | On screen |
@@ -220,7 +231,7 @@ Raden contains flashes, fast motion and sudden bright bursts, mostly on drops. I
 - **It is slow:** choose Low under Quality in the menu.
 - **It stopped:** the log is `%LOCALAPPDATA%\Raden\raden.log`.
 
-All analysis runs on this computer, also the splitting. Raden uses the internet only when you search for a song, download one, check a sign-in, or let Shazam name what the microphone hears. Nothing is recorded unless you press Record.
+All analysis runs on this computer, also the splitting. Raden uses the internet only when you search for a song, download one, check a sign-in, let Shazam name what the microphone hears, or start Raden: then it asks GitHub for new versions. Nothing is recorded unless you press Record.
 
 ## Build it yourself
 
@@ -238,10 +249,20 @@ The Miku model is not in the repository. The first time you start your own build
 To build the installer you also need [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer and the Visual Studio 2022 Build Tools with C++. Put the model in `assets\miku`: the `.pmx` file renamed to `miku.pmx`, `Read_Me.txt`, and the `tex` folder. Then run:
 
 ```
-powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version 1.1.0
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
-The result is in `dist`. The model's terms allow it inside a fan-made game, so please do not sell a build or use one commercially.
+The result is in `dist`, with the version number from `Raden.csproj`. For an installer to appear as an update, attach it to a GitHub release with the tag `v<version>` and write the changes as a list between two marks, which GitHub does not show:
+
+```
+<!-- changes -->
+- **What is new:** one line for each change
+<!-- /changes -->
+```
+
+The address that Raden asks is in `src/Net/Updater.cs`.
+
+The model's terms allow it inside a fan-made game, so please do not sell a build or use one commercially.
 
 ## Credits and licences
 

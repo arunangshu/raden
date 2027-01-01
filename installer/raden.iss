@@ -1,7 +1,8 @@
 ﻿; The installer. It shows how to use Raden, then installs it.
 ; People who can act as administrator get Program Files and the app for everyone. Everyone else gets their own folder and is not asked for a password. Both can choose another folder.
+; Raden itself starts it with /SILENT /UPDATE when somebody clicks Update: then there are no pages, only the progress.
 #ifndef Version
-  #define Version "1.1.0"
+  #error Please run build.ps1, which passes the version
 #endif
 #define Repo "https://github.com/arunangshu/raden"
 
@@ -70,10 +71,11 @@ Type: filesandordirs; Name: "{app}\shaders"
 
 [Icons]
 Name: "{autoprograms}\Raden"; Filename: "{app}\Raden.exe"; Comment: "Music visualiser"
-Name: "{autodesktop}\Raden"; Filename: "{app}\Raden.exe"; Comment: "Music visualiser"; Tasks: desktopicon
+Name: "{autodesktop}\Raden"; Filename: "{app}\Raden.exe"; Comment: "Music visualiser"; Tasks: desktopicon; Check: WantsDesktop
 
 [Run]
 Filename: "{app}\Raden.exe"; Description: "Start Raden now (full screen)"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Raden.exe"; Flags: nowait runasoriginaluser; Check: IsUpdate
 
 [UninstallDelete]
 Type: dirifempty; Name: "{app}"
@@ -117,31 +119,82 @@ begin
       Result := True;
 end;
 
+function IsUpdate: Boolean;
+begin
+  Result := HasParam('/UPDATE');
+end;
+
+{ An update does not bring back a shortcut that somebody has deleted. }
+function WantsDesktop: Boolean;
+begin
+  Result := not IsUpdate or FileExists(ExpandConstant('{autodesktop}\Raden.lnk'));
+end;
+
+{ For everyone on this computer, or only for this user? An update stays where Raden is. }
+function ForEveryone: Boolean;
+begin
+  Result := UserIsAdmin or (IsUpdate and RegKeyExists(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C0B7C56-6C1E-4B0E-9C62-5D1F0E7A3B92}_is1'));
+end;
+
 function InitializeSetup: Boolean;
 var
   Code: Integer;
-  Started: String;
+  Started, More: String;
 begin
   Result := True;
   { The copy with administrator rights leaves a file for the one that started it, see below. }
   if IsAdminInstallMode and (ExpandConstant('{param:startedby}') <> '') then
     SaveStringToFile(ExpandConstant('{param:startedby}\raden-setup-started.txt'), 'yes', False);
-  if IsAdminInstallMode or WizardSilent or HasParam('/CURRENTUSER') or not UserIsAdmin then
+  if IsAdminInstallMode or (WizardSilent and not IsUpdate) or HasParam('/CURRENTUSER') or not ForEveryone then
     Exit;
+  More := '';
+  if IsUpdate then
+    More := ' /SILENT /UPDATE /RADEN="' + ExpandConstant('{param:raden}') + '"';
   { Start again with /ALLUSERS, which makes Setup ask for administrator rights and still start Raden as the normal user at the end.
     It goes through cmd because Windows can refuse a running Setup access to its own file ("Access is denied"), and then no question appears.
     The exit code cannot tell "no" to Windows from Cancel in Setup, so the file does. }
   Started := ExpandConstant('{tmp}\raden-setup-started.txt');
   repeat
-    if not Exec(ExpandConstant('{cmd}'), '/s /c ""' + ExpandConstant('{srcexe}') + '" /ALLUSERS /STARTEDBY="' + ExpandConstant('{tmp}') + '""', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    if not Exec(ExpandConstant('{cmd}'), '/s /c ""' + ExpandConstant('{srcexe}') + '" /ALLUSERS /STARTEDBY="' + ExpandConstant('{tmp}') + '"' + More + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
       Code := -1;
     Log('Setup with administrator rights: started ' + IntToStr(Ord(FileExists(Started))) + ', code ' + IntToStr(Code));
-    if FileExists(Started) then
+    { Raden is still open and tells what has happened when an update did not get its permission. }
+    if FileExists(Started) or IsUpdate then
     begin
       Result := False;
       Exit;
     end;
   until MsgBox('Raden did not get administrator rights, so it cannot be installed in Program Files.' + #13#10#13#10 + 'Ask again? Choose No to install it only for you, in your own folder.', mbConfirmation, MB_YESNO) = IDNO;
+end;
+
+{ Raden closes when it sees that the update really begins. Its file can be opened as soon as it is gone. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  F: TFileStream;
+  Exe: String;
+  I: Integer;
+  Gone: Boolean;
+begin
+  Result := '';
+  if not IsUpdate then
+    Exit;
+  if ExpandConstant('{param:raden}') <> '' then
+    SaveStringToFile(ExpandConstant('{param:raden}\raden-setup-started.txt'), 'yes', False);
+  Exe := ExpandConstant('{app}\Raden.exe');
+  Gone := not FileExists(Exe);
+  I := 0;
+  while not Gone and (I < 360) do
+  begin
+    try
+      F := TFileStream.Create(Exe, fmOpenReadWrite or fmShareExclusive);
+      F.Free;
+      Gone := True;
+    except
+      Sleep(250);
+      I := I + 1;
+    end;
+  end;
+  Log('Raden has closed: ' + IntToStr(Ord(Gone)) + ' after ' + IntToStr(I) + ' looks');
 end;
 
 function AddText(Page: TWizardPage; const S: String; X, Y, W: Integer; Size: Integer; Color: TColor; Bold: Boolean): Integer;
@@ -247,7 +300,7 @@ begin
   Y := AddText(P, 'On a slower computer', 0, Y, W, 11, Gold, True) + ScaleY(3);
   Y := AddText(P, 'Quality adapts to your graphics card in the first seconds. You can also choose Low, Medium or High in the menu.', 0, Y, W, 9, 0, False) + ScaleY(14);
   Y := AddText(P, 'Privacy', 0, Y, W, 11, Gold, True) + ScaleY(3);
-  AddText(P, 'All analysis runs on your computer. Raden uses the internet only when you search for a song, download one, or let Shazam name what the microphone hears. Shazam gets a fingerprint, never the sound. Raden records only when you press Record.', 0, Y, W, 9, 0, False);
+  AddText(P, 'All analysis runs on your computer. Raden uses the internet when it starts, to ask GitHub for a newer version, and when you search for a song, download one, or let Shazam name what the microphone hears. Shazam gets a fingerprint, never the sound. Raden records only when you press Record.', 0, Y, W, 9, 0, False);
 end;
 
 { Without administrator rights a protected folder cannot work, so say so here and not halfway through. }
@@ -286,6 +339,7 @@ begin
     DelTree(Dir + '\parts', True, True, True);
     DelTree(Dir + '\tools', True, True, True);
     DelTree(Dir + '\player', True, True, True);
+    DelTree(Dir + '\update', True, True, True);
     DeleteFile(Dir + '\youtube.bin');
   end;
   if (Step = usPostUninstall) and DirExists(Dir) and not UninstallSilent then

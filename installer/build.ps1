@@ -1,8 +1,9 @@
 ﻿# Builds dist\Raden-Setup-<version>.exe.
 # Needs the .NET 8 SDK, Inno Setup 6.7 or newer, and the Miku model (see README.md), which goes into the app as one packed file.
-param([string]$Version = '1.1.0')
+param([string]$Version, [switch]$Quick)   # the version is the one in Raden.csproj, unless another one is given; Quick does not compress, for tests
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $app = "$root\dist\app"
+if (-not $Version) { $Version = ([xml](Get-Content "$root\Raden.csproj")).SelectSingleNode('//Version').InnerText }
 if (-not (Test-Path "$root\assets\miku\miku.pmx")) { throw "The Miku model is missing: assets\miku\miku.pmx. See README.md." }
 $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 is missing: winget install JRSoftware.InnoSetup' }
@@ -30,6 +31,7 @@ if (-not $ort -or -not $dml) { throw 'The licences of ONNX Runtime or DirectML a
 Copy-Item $ort.FullName "$app\licenses\onnxruntime-notices.txt"; Copy-Item $dml.FullName "$app\licenses\directml-license.txt"; Copy-Item "$($dml.DirectoryName)\ThirdPartyNotices.txt" "$app\licenses\directml-notices.txt"
 Copy-Item "$env:ProgramFiles\dotnet\LICENSE.txt" "$app\licenses\dotnet-license.txt"; Copy-Item "$env:ProgramFiles\dotnet\ThirdPartyNotices.txt" "$app\licenses\dotnet-notices.txt"
 
-& $iscc "/DVersion=$Version" /Qp "$PSScriptRoot\raden.iss"
+$more = @(); if ($Quick) { $more += '/DQuick' }
+& $iscc "/DVersion=$Version" @more /Qp "$PSScriptRoot\raden.iss"
 if ($LASTEXITCODE) { throw 'Inno Setup failed' }
 Get-Item "$root\dist\Raden-Setup-$Version.exe" | Select-Object Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB) } }

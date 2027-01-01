@@ -11,7 +11,7 @@
     <ApplicationIcon>assets/raden.ico</ApplicationIcon>
     <AssemblyName>Raden</AssemblyName>
     <RootNamespace>Raden</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>Raden</Product>
     <Description>Raden music visualiser</Description>
     <PathMap>$(MSBuildProjectDirectory)=/raden</PathMap>
