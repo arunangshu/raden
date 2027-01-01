@@ -43,7 +43,6 @@ public sealed partial class App {
         if (v.Error != null) { var x = Gb.F.Hits[Gb.Heard]; if (!_again) { _again = true; int r = Gb.Heard; double at = v.Position; v.Dispose(); Gb.Voice = null; Gb.Now = null; Gb.Peeks.TryRemove(x.Url, out _); x.Info = null; if (_ask?.Url == x.Url) { _ask.Stop.Cancel(); _ask = null; } _hear?.Cancel(); Log.Write("preview: asking once more"); Listen(x, r); } else Fail(new("other", v.Error)); }
     }
     bool PeekDo(string id) {
-        if (id.StartsWith("at=")) { var z = id[3..].Split('x'); _last = new Point(int.Parse(z[0]), int.Parse(z[1])); return true; } /* for tests: where the mouse is */
         if (id.StartsWith("gp") && int.TryParse(id[2..], out int r)) { Hear(r); return true; } if (id.StartsWith("gline=")) { if (Gb.Now != null) PeekSeek(double.Parse(id[6..], System.Globalization.CultureInfo.InvariantCulture) * Gb.Now.Length); return true; } /* for tests */
         switch (id) { case "gheart": if (Gb.Now is { Hot: >= 0 } k) PeekSeek(Math.Max(0, k.Hot - 3)); return true; case "gpsign": { int row = Gb.Heard; if (Gb.PeekError is not { } e) return true; Hush(); ShowSign(e.Message, () => { Gb.Phase = GetBox.Phases.Choose; Hear(row); }); return true; } } return false;
     }

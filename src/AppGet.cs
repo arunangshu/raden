@@ -29,7 +29,7 @@ public sealed partial class App {
     Song PlayerSong() {
         Song s; if (MicOnly && Nm.Song is { } h) s = new Song(h.Title, h.Artist, h.Album, h.Length, Nm.Cover, ""); else if (!MediaOn || Np.Title == "") return null; else s = new Song(Np.Title, Np.Artist, Np.Album, Np.Length, Np.Art, "", Np.AlbumArtist, Np.Track); if (!MicOnly && Np.Album == "") { var n = Finder.Names(Np.Title, Np.Artist, Np.Length); s = s with { Title = n.Title, Artist = n.Artist, AlbumArtist = "" }; } return s;
     }
-    void OpenBox() { Stop(); HushAll(); Gb.Own.Clear(); Gb.Mine = null; Gb.Twice = false; _ownKey = null; Audio.Shelf.Look(); Gb.Peeks.Clear(); Gb.Open = true; Gb.Phase = GetBox.Phases.Ask; Gb.F = Gb.Back = null; Gb.Want = null; Gb.Error = null; Gb.FromPlayer = false; Gb.After = null; Gb.Video = _set.GetVideo; Gb.Thumbs.Clear(); Gb.Version++; Gb.Focus = true; Gb.Set("", false); M.Help = false; Wake(); _ = Task.Run(async () => { try { await Tools.YtDlp(null, default); } catch { } }); }
+    void OpenBox() { Stop(); HushAll(); Gb.Own.Clear(); Gb.Mine = null; Gb.Twice = false; _ownKey = null; Audio.Shelf.Look(); Gb.Peeks.Clear(); Ob.Open = false; Gb.Open = true; Gb.Phase = GetBox.Phases.Ask; Gb.F = Gb.Back = null; Gb.Want = null; Gb.Error = null; Gb.FromPlayer = false; Gb.After = null; Gb.Video = _set.GetVideo; Gb.Thumbs.Clear(); Gb.Version++; Gb.Focus = true; Gb.Set("", false); M.Help = false; Wake(); _ = Task.Run(async () => { try { await Tools.YtDlp(null, default); } catch { } }); }
     void AskLink(string link = null) { OpenBox(); if (link == null) try { var c = Clipboard.ContainsText() ? Clipboard.GetText() : ""; if (c.Length < 600 && Finder.IsLink(c) && c.Trim() != _lastLink) link = c; } catch { } if (link != null) Gb.Set(link, true); }
     void CloseBox() { Stop(); HushAll(); Gb.Open = false; Gb.F = Gb.Back = null; } void Stop() { _look?.Cancel(); _look = null; }
 
@@ -102,14 +102,21 @@ public sealed partial class App {
             case Keys.Escape: CloseBox(); return true; case Keys.F11: SetFull(!_full); return true; case Keys.Return: if (Gb.Phase == GetBox.Phases.Sign) PickCookies(); else if (Gb.Focus || !list) Look(); else Fetch(); return true; case Keys.Tab: Gb.Focus = !Gb.Focus && Gb.Phase != GetBox.Phases.Sign; return true;
             case Keys.Space when list && !Gb.Focus && !ct: Hear(Gb.Heard >= 0 && Gb.PeekError == null ? Gb.Heard : Gb.Pick); return true; case Keys.Left or Keys.Right when Gb.Voice != null && !Gb.Focus && !ct: PeekSeek(Gb.Voice.Position + (b == Keys.Left ? -5 : 5) / (sh ? 5.0 : 1)); return true;
             case Keys.Down when list: if (Gb.Focus) Gb.Focus = false; else Gb.Pick = Math.Min(n - 1, Gb.Pick + 1); Hd.ShowRow(Gb); return true; case Keys.Up when list: Gb.Pick = Math.Max(0, Gb.Pick - 1); Gb.Focus = false; Hd.ShowRow(Gb); return true; }
-        if (ct && b == Keys.V && Gb.Phase != GetBox.Phases.Sign) { try { if (Clipboard.ContainsText()) { if (!Gb.Focus) { Gb.Focus = true; Gb.Move(0, false); Gb.Move(Gb.Text.Length, true); } Gb.Put(Clipboard.GetText().Trim()); } } catch { } return true; } if (!Gb.Focus) return (b is >= Keys.A and <= Keys.Z or >= Keys.D0 and <= Keys.D9 or Keys.Space) || ct;
-        switch (b) {
-            case Keys.Left: Gb.Move(ct ? Gb.Word(-1) : Gb.Selected && !sh ? Gb.From : Gb.Caret - 1, sh); return true; case Keys.Right: Gb.Move(ct ? Gb.Word(1) : Gb.Selected && !sh ? Gb.To : Gb.Caret + 1, sh); return true; case Keys.Home: Gb.Move(0, sh); return true; case Keys.End: Gb.Move(Gb.Text.Length, sh); return true;
-            case Keys.Back: if (!Gb.Selected) Gb.Move(ct ? Gb.Word(-1) : Gb.Caret - 1, true); Gb.Put(""); return true; case Keys.Delete: if (!Gb.Selected) Gb.Move(ct ? Gb.Word(1) : Gb.Caret + 1, true); Gb.Put(""); return true; }
-        if (ct) { if (b == Keys.A) { Gb.Move(0, false); Gb.Move(Gb.Text.Length, true); } else if (b is Keys.C or Keys.X && Gb.Selected) { try { Clipboard.SetText(Gb.Marked); } catch { } if (b == Keys.X) Gb.Put(""); } return (k & Keys.Alt) == 0; } return false;
+        if (ct && b == Keys.V && Gb.Phase == GetBox.Phases.Sign) return true; if (ct && b == Keys.V || Gb.Focus) return Edit(Gb, k); return (b is >= Keys.A and <= Keys.Z or >= Keys.D0 and <= Keys.D9 or Keys.Space) || ct;
     }
-    protected override void OnKeyPress(KeyPressEventArgs e) { base.OnKeyPress(e); if (!Gb.Open || !Gb.Focus || char.IsControl(e.KeyChar)) return; Gb.Put(e.KeyChar.ToString()); Gb.Typed = _t; e.Handled = true; }
+    /// <summary>The keys of a text field. False: a letter, or nothing the field knows.</summary>
+    static bool Edit(GetBox g, Keys k) {
+        var b = k & Keys.KeyCode; bool sh = (k & Keys.Shift) != 0, ct = (k & Keys.Control) != 0; void All() { g.Move(0, false); g.Move(g.Text.Length, true); }
+        if (ct && b == Keys.V) { try { if (Clipboard.ContainsText()) { if (!g.Focus) { g.Focus = true; All(); } g.Put(Clipboard.GetText().Trim()); } } catch { } return true; }
+        switch (b) {
+            case Keys.Left: g.Move(ct ? g.Word(-1) : g.Selected && !sh ? g.From : g.Caret - 1, sh); return true; case Keys.Right: g.Move(ct ? g.Word(1) : g.Selected && !sh ? g.To : g.Caret + 1, sh); return true; case Keys.Home: g.Move(0, sh); return true; case Keys.End: g.Move(g.Text.Length, sh); return true;
+            case Keys.Back: if (!g.Selected) g.Move(ct ? g.Word(-1) : g.Caret - 1, true); g.Put(""); return true; case Keys.Delete: if (!g.Selected) g.Move(ct ? g.Word(1) : g.Caret + 1, true); g.Put(""); return true; }
+        if (ct) { if (b == Keys.A) All(); else if (b is Keys.C or Keys.X && g.Selected) { try { Clipboard.SetText(g.Marked); } catch { } if (b == Keys.X) g.Put(""); } return (k & Keys.Alt) == 0; } return false;
+    }
+    /// <summary>The text field that takes what is typed, or null.</summary>
+    GetBox Typing => Ob.Open ? Ob.Q : Gb.Open && Gb.Focus ? Gb : null; GetBox Field_(string id) => id == "ofield" ? Ob.Q : id == "gfield" ? Gb : null;
+    protected override void OnKeyPress(KeyPressEventArgs e) { base.OnKeyPress(e); if (Typing is not { } g || char.IsControl(e.KeyChar)) return; g.Put(e.KeyChar.ToString()); g.Typed = _t; e.Handled = true; }
     /// <summary>A click into the text puts the caret there.</summary>
-    bool GetGrab(string id, Point at) { if (Gb.Open && PeekGrab(id, at)) return true; if (!Gb.Open || id != "gfield") return false; Gb.Focus = true; Gb.Move(Hd.FieldAt(PicX(at.X), Gb), (ModifierKeys & Keys.Shift) != 0); Gb.Typed = _t; _grab = id; return true; }
+    bool GetGrab(string id, Point at) { if (Gb.Open && PeekGrab(id, at)) return true; if (Field_(id) is not { } g) return false; g.Focus = true; g.Move(Hd.FieldAt(PicX(at.X), g), (ModifierKeys & Keys.Shift) != 0); g.Typed = _t; _grab = id; return true; }
     bool GetWheel(string id, int delta) { if (!Gb.Open) return false; Gb.Scroll -= Math.Sign(delta) * 1; return true; }
 }

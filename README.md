@@ -22,20 +22,30 @@ Then play music in Spotify, a browser or anything else, and start Raden. It alwa
 
 Move the mouse to see the menu. It hides by itself after a moment, or straight away when you click the scene or press Tab. While it is open, the name of the scene is shown at the top. In full screen there is also an Exit button at the bottom right.
 
-Scene and Moves follow the music while **Auto** is on. The arrows beside the name choose another one, and a click on the name keeps the present one. The last line has the storage, the help page and the update button. Rest the mouse on a button to read what it does.
+Scene and Moves follow the music while **Auto** is on. The arrows beside the name choose another one, and a click on the name keeps the present one. The last line has the storage, the help page, the update button, and a bin for removing Raden. Rest the mouse on a button to read what it does.
 
 Every box with cat ears can be pulled. Where the mouse turns into an open paw, hold the button and move: the box swings along, and bounces back to its place when you let go.
+
+The mouse is a paw everywhere in Raden. One toe points on a button, a small paw holds the line in a text field, arrows with cat ears move sliders and the edges of a window, and a cross of them turns the camera. The pointer glows in the colour of the scene: it breathes in calm music and flashes with the beat in energetic songs. It grows and shrinks with the text when you change the size of the window, and a larger pointer in the settings of Windows makes it larger here too.
 
 ### New versions
 
 Each time Raden starts, it asks GitHub whether there is a newer version. If there is one, it shows what has changed since yours:
 
-- **Update** downloads the installer in the background, so you can go on using Raden. Move the mouse to see how far it is. When the file is complete and matches its checksum, the box comes back with **Install now**. Raden then closes, installs the new version and opens it. Your settings stay. If Raden is in Program Files, Windows asks for permission once.
+- **Update** downloads the installer in the background, so you can go on using Raden. Move the mouse to see how far it is. When the file is complete and matches its checksum, the box comes back with **Install now**. Raden then closes, installs the new version and opens it. Your settings stay. If Raden is in Program Files, Windows asks for permission once. Before that it looks through the whole installer, which can take up to a minute. Raden goes on meanwhile and tells you when to say **Yes**.
 - **Not now** closes the box until the next start. The round arrows at the bottom of the menu hop until you update. An installer that is already downloaded is kept and checked again, so it does not have to be downloaded twice.
 
 Raden keeps only the newest installer, and deletes it once it is installed. If a download is cut off, it goes on from there next time. Cancel deletes it.
 
 Without internet, or when there is nothing new, you see nothing. Click the round arrows to ask again at any time. Updates inside Raden came with 1.1.1, so if you have 1.0.0 or 1.1.0, please install the newest version by hand once.
+
+### Removing Raden
+
+The bin at the end of the menu removes Raden from the computer. A click on it only opens a box, so you can look at it without any risk. The box tells what goes, what stays and how much room that takes, and a cat from the stage hopes that you press **Keep Raden**.
+
+To really remove it, press **Remove Raden** and then **Yes, remove it**. For five seconds you can still change your mind. Then the uninstaller starts, and if Raden is in Program Files, Windows asks for permission. A No there keeps everything as it is. Your songs, your recordings and the library in `Downloads\Raden` stay. Your settings stay too, unless you tick **Delete my settings too**. A stored YouTube sign-in is always deleted. If you want the room back as well, **Manage storage** opens the Storage box, where you choose what to delete. Closing it leads back.
+
+You can also remove Raden in the settings of Windows, under Apps.
 
 ## What drives what
 
@@ -96,7 +106,9 @@ Press 0 to let the mood choose. Epic music goes back and forth between the last 
 
 ## Playing a file
 
-Click the file button under Listen to, press U, or drop a file on the window. Raden plays MP3, M4A, FLAC, OGG, Opus, WAV, WMA and most videos (MP4, MKV, WebM, AVI). Music from other programs, such as Spotify or a browser, is paused just before the file begins, as long as it shows up in the media controls of Windows.
+Click the file button under Listen to, or press U. A box shows the songs and videos in `Downloads\Raden`, and songs from other folders that you have played before, with their covers and lengths. Once a song has been played, its tempo and key are there too, and a mark when its instruments are ready. Type a few letters to find a song, or choose a kind of file. If it is not there, **Browse** opens the file dialog of Windows, and **Look for it online** searches the internet. You can also drop a file on the window.
+
+Raden plays MP3, M4A, FLAC, OGG, Opus, WAV, WMA and most videos (MP4, MKV, WebM, AVI). Music from other programs, such as Spotify or a browser, is paused just before the file begins, as long as it shows up in the media controls of Windows.
 
 - Raden reads the whole song first, so chords and beats are exact and appear in time. The next chords are shown on the wave.
 - Drag on the wave to move. Pull the mouse up or down while dragging for finer steps.
@@ -148,7 +160,7 @@ Raden remembers every file of more than 20 seconds that you play: beats, chords,
 
 Every split remembers which model and which version of Raden made it. The orchestra and the storage list show it. When a song was split by a version that heard less, or by the quick model although your computer can do the fine one, Raden says so and offers to write only the notes of guitars and bass again, which takes well under a minute, or to split the song anew. The old split stays until the new one is ready.
 
-There is no size limit. **Storage**, in the last line of the menu, has two pages. **Remembered songs** shows what each song takes in the library and deletes one song, all splits, or everything. Your song files are not touched there. Removing Raden from Windows leaves the library in place.
+There is no size limit. **Storage**, in the last line of the menu, tells how much room everything takes together, and has two pages. **Remembered songs** shows what each song takes in the library and deletes one song, all splits, or everything. Your song files are not touched there. Removing Raden leaves the library in place.
 
 **Downloads** shows the files in `Downloads\Raden` themselves. Tick what you want to see: songs, videos, versions you saved with another pitch, speed or mix, recordings, instruments, notes, and other files. A click plays a song. The folder button shows a file in Windows Explorer, and the bin deletes it after a second press. Deleted files go to the Windows recycle bin.
 
@@ -204,7 +216,7 @@ Please record only what you are allowed to.
 | Space | Play and pause |
 | Ctrl + Left, Right | Previous, next song. In a file: bar by bar |
 | Up, Down | Volume |
-| U, Ctrl + O | Play a file |
+| U, Ctrl + O | Choose a song to play. Ctrl + O once more opens the file dialog of Windows |
 | Ctrl + V, Ctrl + L | Open a link |
 | Space, ← → in the results | Listen to the chosen result, 5 seconds back or on |
 | D | Download the song that the computer plays |

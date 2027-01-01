@@ -1,0 +1,36 @@
+using System.Numerics;
+using Raden.Audio;
+using Vortice.Direct2D1;
+using Vortice.Mathematics;
+using Rect = Vortice.Mathematics.Rect;
+namespace Raden;
+
+public sealed partial class HudModel { public PickBox Pick; }
+
+/// <summary>The box for choosing a song, with covers and with what Raden knows about each. The dialog of Windows is one button further.</summary>
+public sealed partial class Hud {
+    public const int PickSeen = 6; float _pickK, _pickH = 400, _pickS; bool _pickWas; static readonly string[] KindNames = { "Songs", "Videos", "Changed songs", "Recordings", "Instruments", "Notes", "Other files", "From other folders" };
+    static string Tell(Thing t) => string.Join("  ·  ", new[] { t.Title != "" ? t.Artist : "", t.Kind switch { Stuff.Video => t.Ext + " video", Stuff.Version => t.Ext + ", changed", Stuff.Recording => t.Ext + ", recorded", Stuff.Parts => t.Ext + ", one instrument", _ => t.Ext }, t.Bpm > 0 ? $"{t.Bpm:0} BPM" : "", t.Scale, Day(t.Made), Bytes(t.Size), t.Where != "" ? "in " + t.Where : "" }.Where(s => s != ""));
+    void PickPanel(HudModel m, float w, float h) {
+        var g = m.Pick; _pickK = Ap(_pickK, g is { Open: true } ? 1 : 0, m.Dt * 11); if (g == null || _pickK < .01f) { if (_pickWas) { _pickWas = false; if (_get < .01f && _keep < .01f) DropJackets(); } return; } _pickWas = true; if (g.Open) g.Refill(); const float RH = 66; float a = _pickK; int n = g.Rows.Length, seen = Math.Min(n, PickSeen);
+        var kinds = new List<(int k, string t, float w, int line)>(); float at = 0; int lines = 0; if (g.Of.Count(c => c > 0) > 1) { void Add(int k, string t) { float cw = Wide(t, 14.5f) + 31 * .92f; if (at > 0 && at + cw > GW - 48) { at = 0; lines++; } kinds.Add((k, t, cw, lines)); at += cw + 7; } Add(-1, $"Everything {g.All}"); for (int k = 0; k < 8; k++) if (g.Of[k] > 0) Add(k, $"{KindNames[k]} {g.Of[k]}"); } if (kinds.Count > 0) lines++;
+        float top = 118 + lines * 38, want = top + (n > 0 ? seen * RH + 10 : 92) + 74; _pickH = Ap(_pickH, want, m.Dt * 12); float x = (w - GW) / 2, y = Math.Max(Math.Clamp(h - _pickH - 10, 14, 58), (h - _pickH) / 2 - 10 + 14 * (1 - a)); _hit.Add((new Rect(0, 0, w, h), "oout")); var box = new Rect(x, y, GW, _pickH); var hang = Hang("obox", box, m.Dt); CatPanel(box, 40, 124, 84, 52, a, .60f); _hit.Add((box, "obox"));
+        Paw(new(x + 40, y + 37), 9, Pink, a); Say("Play a song", x + 60, y + 20, 32, 20, Pale, a); Icon("oclose", "\uE711", x + GW - 54, y + 19, 32, a, Pale, 12); string sum = n == 0 ? "" : n == 1 ? "1 song" : $"{n} songs"; Say(sum, x + GW - 72 - Wide(sum, 15.5f, 500), y + 20, 32, 15.5f, Pale, a * .75f, 500);
+        var fr = new Rect(x + 28, y + 62, GW - 56, 44); Field(m, g.Q, fr, "ofield", "Type to find a song", 50, g.Q.Text == "" ? 20 : 52, a); Lens(new(fr.Left + 27, fr.Top + 21), g.Q.Focus ? Gold : Pale, a * .9f); if (g.Q.Text != "") Icon("oclear", "\uE711", fr.Right - 39, fr.Top + 7, 30, a, Pale, 10.5f);
+        float cx = x + 28; int ln = 0; foreach (var (k, t, cw, l) in kinds) { if (l != ln) { ln = l; cx = x + 28; } Chip("okind" + k, t, cx, y + 117 + l * 38, 31, a, g.Kind == k, 14.5f); cx += cw + 7; }
+        float ry = y + top, rh = seen * RH; if (n == 0) { Kitten(new(x + 66, ry + 44), 18, a, g.Q.Text == "", false); string s0 = g.Q.Text != "" ? "No song here has these words." : Shelf.Busy ? "Looking through the folder" : "Nothing here yet.", s1 = g.Q.Text != "" ? "Browse your computer, or look for it online." : "Songs you download, record or save land here."; Say(s0, x + 110, ry + 16, 28, 17, Pale, a); Say(s1, x + 110, ry + 43, 26, 15, Pale, a * .78f, 500); }
+        g.Scroll = Math.Clamp(g.Scroll, 0, Math.Max(0, n - PickSeen)); _pickS = Ap(_pickS, g.Scroll, m.Dt * 16); if (_pickS > n) _pickS = g.Scroll; bool inside = _mouse.Y > ry && _mouse.Y < ry + rh && _act > .35f; _dc.PushAxisAlignedClip(new Vortice.RawRectF(x, ry - 2, x + GW, ry + rh + 2), Vortice.Direct2D1.AntialiasMode.PerPrimitive);
+        void Hit(Rect q, string id) { float t = Math.Max(ry, q.Top), b = Math.Min(ry + rh, q.Bottom); if (b > t) _hit.Add((new Rect(q.Left, t, q.Width, b - t), id)); }
+        for (int i = Math.Max(0, (int)_pickS); i < n && i < _pickS + PickSeen; i++) {
+            var t = g.Rows[i]; float ty = ry + (i - _pickS) * RH, fa = a * Math.Clamp(1.12f - Math.Max(Math.Max(0, _pickS - i), Math.Max(0, i - _pickS - PickSeen + 1)), 0, 1); var r = new Rect(x + 24, ty + 2, GW - 48, RH - 5); bool now = m.P != null && Shelf.Same(m.P.File, t.File), hv = inside && Over(r), pick = i == g.Pick; if (hv || pick || now) PebbleFill(r, 20, 40 + i % 12, Br(now || pick && !hv ? Gold : White, fa * (now ? .18f : hv ? .13f : .10f))); if (pick) PebbleRim(r, 20, 40 + i % 12, Gold, fa * .55f, 1.3f); Hit(r, "or" + i);
+            var jr = new Rect(x + 33, ty + 6, 56, 50); Jacket(t, jr, fa, 50 + i % 9); if (hv) { var c = new Vector2(jr.Left + 28, jr.Top + 25); _dc.FillEllipse(new Ellipse(c, 15, 15), Br(Ink, fa * .55f)); using var q = Tri(c, .84f, 1); _dc.FillGeometry(q, Br(White, fa)); }
+            string len = t.Seconds > 0 ? Clock(t.Seconds) : ""; float right = x + GW - 42; if (hv) { var q = new Rect(right - 26, ty + RH / 2 - 17, 32, 32); bool dh = Over(q); PebbleFill(q, 16, 19, Br(dh ? Gold : White, fa * (dh ? .85f : .10f))); _dc.DrawText("\uE838", _ic(13), q, Br(dh ? Mix(Deep, Ink, .5f) : Pale, fa), DrawTextOptions.None); Hit(q, "ow" + i); Hint(q, "Show it in its folder"); right -= 40; } Say(len, right - Wide(len, 15.5f), ty - 1, RH, 15.5f, Pale, fa * .9f);
+            float lx = jr.Right + 14, lw = right - Wide(len, 15.5f) - 16 - lx; Line(Shelf.Called(t), lx, ty + 7, lw, 26, 16.5f, Pale, fa); float sx = lx; void Tag(string s, Color4 c, float k) { float tw = Wide(s, 12.5f) + 20; var q = new Rect(sx, ty + 35, tw, 20); PebbleFill(q, 10, 61, Br(c, fa * k)); SayMid(s, new Rect(q.Left, q.Top - .5f, q.Width, q.Height), 12.5f, Mix(Deep, Ink, .5f), fa); sx += tw + 8; }
+            if (now) Tag("Playing now", Gold, .92f); if (t.Split > 0) Tag("Instruments ready", Pink, .92f); Line(Tell(t), sx, ty + 33, lx + lw - sx, 24, 14, Pale, fa * .8f, 500);
+        }
+        _dc.PopAxisAlignedClip(); if (n > PickSeen) { float bh = Math.Max(24, rh * PickSeen / n), by = ry + (rh - bh) * _pickS / Math.Max(1, n - PickSeen); Round(new Rect(x + GW - 17, ry, 4, rh), 2, White, a * .10f); Round(new Rect(x + GW - 17, by, 4, bh), 2, Gold, a * .7f); }
+        float yy = y + _pickH - 57; string ask = "Can't find your song here?"; Say(ask, x + 40, yy, 36, 15.5f, Pale, a * .86f, 500); float bx = Chip("obrowse", "Browse", x + 54 + Wide(ask, 15.5f, 500), yy, 36, a, true, 15.5f) + 8; Hint(new Rect(bx - 8 - Wide("Browse", 15.5f) - 33, yy, Wide("Browse", 15.5f) + 33, 36), "Look through your folders with Windows (Ctrl + O)"); string web = "Look for it online"; Chip("oweb", web, x + GW - 28 - Wide(web, 15) - 33, yy, 36, a, false, 15); End(hang);
+    }
+    /// <summary>A magnifying glass with round ends.</summary>
+    void Lens(Vector2 c, Color4 col, float a) { _soft ??= _f.CreateStrokeStyle(new StrokeStyleProperties { StartCap = CapStyle.Round, EndCap = CapStyle.Round, LineJoin = LineJoin.Round }); _dc.DrawEllipse(new Ellipse(c + new Vector2(-1.5f, -1.5f), 6.2f, 6.2f), Br(col, a), 2.2f); _dc.DrawLine(c + new Vector2(3.2f, 3.2f), c + new Vector2(7.6f, 7.6f), Br(col, a), 2.5f, _soft); }
+}

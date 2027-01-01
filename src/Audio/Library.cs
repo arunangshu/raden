@@ -48,6 +48,13 @@ public static class Library {
     public static List<(string file, string name, double sec)> Files() {
         var o = new List<(string, string, double)>(); try { if (!Directory.Exists(Root)) return o; foreach (var d in Directory.EnumerateDirectories(Root)) { string f = Path.Combine(d, Info); if (!File.Exists(f)) continue; try { var at = File.GetLastWriteTimeUtc(f); if (!_files.TryGetValue(f, out var k) || k.at != at) { using var j = JsonDocument.Parse(File.ReadAllBytes(f)); var r = j.RootElement; string S(string n) => r.TryGetProperty(n, out var x) ? x.GetString() ?? "" : ""; k = _files[f] = (at, S("file"), S("artist") != "" ? S("artist") + " - " + S("title") : S("title"), r.GetProperty("seconds").GetDouble()); } if (k.file != "") o.Add((k.file, k.name, k.sec)); } catch { } } } catch (Exception e) { Log.Write("library: " + e.Message); } return o;
     }
+    static readonly Dictionary<string, (DateTime at, string file, double bpm, string scale)> _heard = new();
+    /// <summary>What has been heard in the songs that were played before, by their files: beats a minute, key, and whether their instruments are there.</summary>
+    public static Dictionary<string, (double bpm, string scale, int split)> Known() {
+        var o = new Dictionary<string, (double, string, int)>(StringComparer.OrdinalIgnoreCase); try { if (!Directory.Exists(Root)) return o; foreach (var d in Directory.EnumerateDirectories(Root)) { string f = Path.Combine(d, Info); if (!File.Exists(f)) continue; try {
+            var at = File.GetLastWriteTimeUtc(f); if (!_heard.TryGetValue(f, out var k) || k.at != at) { using var j = JsonDocument.Parse(File.ReadAllBytes(f)); var r = j.RootElement; double bpm = 0; string scale = ""; if (r.TryGetProperty("music", out var m)) { scale = m.GetProperty("scale").GetString() ?? ""; var p = m.GetProperty("period").EnumerateArray().Select(x => x.GetDouble()).Where(x => x > .1).OrderBy(x => x).ToArray(); if (p.Length > 8) bpm = 60 / p[p.Length / 2]; } k = _heard[f] = (at, r.TryGetProperty("file", out var n) ? n.GetString() ?? "" : "", bpm, scale); }
+            if (k.file != "") o[k.file] = (k.bpm, k.scale, PartSet.Whole(Path.Combine(d, PartSet.Sub(true))) ? 2 : PartSet.Whole(Path.Combine(d, PartSet.Sub(false))) ? 1 : 0); } catch { } } } catch (Exception e) { Log.Write("library: " + e.Message); } return o;
+    }
     /// <summary>Room left on the disk of the library.</summary>
     public static long Free { get { try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Root))).AvailableFreeSpace; } catch { return -1; } } }
     /// <summary>Deletes what is kept of a song, or only its split instruments. The song file itself is somewhere else and is never touched.</summary>

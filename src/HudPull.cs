@@ -12,9 +12,9 @@ public sealed partial class Hud {
     readonly Dictionary<string, Spring> _springs = new(); Vector2 _off; Matrix3x2 _back = Matrix3x2.Identity; /* from the screen back into the box */ int _drawn;
 
     /// <summary>Is this the empty part of a box, where a click does nothing?</summary>
-    public static bool Empty(string id) => id is "panel" or "player" or "gbox" or "gout" or "bpanel" or "bstage" or "kbox" or "kout" or "nbox" or "nout" or "upbox" or "upout" or "sbox" or "sout" or "help" or "hbox" or "uprun" || id.StartsWith("runner");
+    public static bool Empty(string id) => id is "panel" or "player" or "gbox" or "gout" or "bpanel" or "bstage" or "kbox" or "kout" or "obox" or "oout" or "nbox" or "nout" or "upbox" or "upout" or "sbox" or "sout" or "help" or "hbox" or "uprun" || id.StartsWith("runner");
     /// <summary>The box that is pulled at this place, or null when nothing there can be.</summary>
-    public string Pulls(string id) { if (id == null || !Empty(id) || id is "gout" or "kout" or "nout" or "upout" or "sout" or "help") return null; if (id == "bstage") id = "bpanel"; return id == "bpanel" && _maxK > .01f ? null : id; }
+    public string Pulls(string id) { if (id == null || !Empty(id) || id is "gout" or "kout" or "oout" or "nout" or "upout" or "sout" or "help") return null; if (id == "bstage") id = "bpanel"; return id == "bpanel" && _maxK > .01f ? null : id; }
     public string Hold(string id) {
         id = Pulls(id); if (id == null) return null; if (!_springs.TryGetValue(id, out var s)) _springs[id] = s = new() { Seen = _drawn };
         // the place under the hand is where the box hangs from now on, also when it is caught while it still swings
@@ -41,10 +41,4 @@ public sealed partial class Hud {
     void End(Hung w) { var d = _off - w.Off; if (d != Vector2.Zero) for (int i = w.Hits; i < _hit.Count; i++) { var (r, id) = _hit[i]; _hit[i] = (new Rect(r.Left + d.X, r.Top + d.Y, r.Width, r.Height), id); } _dc.Transform = w.Was; _mouse = w.Mouse; _off = w.Off; _back = w.Back; }
     /// <summary>A box that is no longer shown forgets where it was.</summary>
     void Springs() { _drawn++; if (_springs.Count > 0) foreach (var k in _springs.Where(q => _drawn - q.Value.Seen > 2).Select(q => q.Key).ToArray()) _springs.Remove(k); }
-
-    // ---- the hand that holds a box is part of the picture: the pointer of Windows is ahead of every picture, and the box would seem to trail behind it
-    ID2D1Bitmap1 _fist; float _fistD;
-    /// <summary>The picture of the closed paw, and its size in pixels of the picture.</summary>
-    public void SetFist(byte[] bgra, int d, float size) { _fistD = size; _fist?.Dispose(); unsafe { fixed (byte* p = bgra) _fist = _dc.CreateBitmap(new Vortice.Mathematics.SizeI(d, d), (nint)p, (uint)d * 4, new BitmapProperties1(new PixelFormat(Format.B8G8R8A8_UNorm, Vortice.DCommon.AlphaMode.Premultiplied))); } }
-    void Fist() { if (_fist == null) return; foreach (var s in _springs.Values) if (s.Held) { float d = _fistD / _s; var c = s.Grip + s.Off; _dc.DrawBitmap(_fist, new Vortice.RawRectF(c.X - d / 2, c.Y - d / 2, c.X + d / 2, c.Y + d / 2), 1, BitmapInterpolationMode.Linear, null); } }
 }

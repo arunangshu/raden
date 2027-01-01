@@ -37,6 +37,8 @@ public sealed partial class Stage {
     };
     /// <summary>What each of them is fond of; the coats and the bands belong to the same cats.</summary>
     static readonly Look[][] Fond = { new[] { Look.Proud, Look.Peek }, new[] { Look.Fierce, Look.Joy }, new[] { Look.Smile, Look.Love }, new[] { Look.Star, Look.Cosy }, new[] { Look.Asleep, Look.Joy }, new[] { Look.Wink, Look.Fierce }, new[] { Look.Weep, Look.Dreamy }, new[] { Look.Wow, Look.Scared } };
+    /// <summary>Somebody thinks of removing Raden: 1 makes the cats sad, 2 makes them cry.</summary>
+    public int Grief; public void Cheer() { Grief = 0; AllCats(i => i % 2 == 0 ? Look.Love : Look.Joy, .35f, 5); }
     sealed class Cat { public Look Look = Look.Asleep; public float Left, Rate = 6, Side = 1, Blink, NextBlink = 2, FlickL, FlickR, Gx, Gy, Air, Sing, Wk; public readonly float[] V = (float[])Faces[(int)Look.Asleep].Clone(); public Look? Next; public float Wait; }
     readonly Cat[] _cat = Enumerable.Range(0, 8).Select(i => new Cat { Left = .4f + .35f * i }).ToArray(); float _spookV, _royalV, _quiet = 9, _sung, _mawL; int _choir; long _catBeat; public string CatLooks => string.Join(' ', _cat.Select(c => c.Look));
 
@@ -53,7 +55,7 @@ public sealed partial class Stage {
         foreach (var f in Fond[i]) w[(int)f] *= 2.1f; w[(int)_cat[i].Look] *= .25f; float sum = 0; foreach (var v in w) sum += v; float q = R() * sum; for (int k = 0; k < w.Length; k++) if ((q -= w[k]) < 0) return (Look)k; return Look.Soft;
     }
     /// <summary>All of them together, one shortly after the other, as at a drop.</summary>
-    void AllCats(Func<int, Look> f, float spread, float stay) { for (int i = 0; i < 8; i++) { _cat[i].Next = f(i); _cat[i].Wait = spread * R(); _cat[i].Left = stay * R(.8f, 1.3f); } }
+    void AllCats(Func<int, Look> f, float spread, float stay) { if (Grief > 0) return; for (int i = 0; i < 8; i++) { _cat[i].Next = f(i); _cat[i].Wait = spread * R(); _cat[i].Left = stay * R(.8f, 1.3f); } }
 
     /// <summary>With an orchestra every cat listens to one player (0..1, below zero: not known yet), and the one with the voice sings.</summary>
     public float[] Band; public int Singer = -1;
@@ -68,6 +70,7 @@ public sealed partial class Stage {
             if (gr && !asleep && rise > .16f + 2 * Slow && _cw[i] <= 0) { _cv[i] = (1.15f + 1.5f * Math.Min(1, lv)) * (1 - .35f * _spookV); _cw[i] = .13f; _csv[i] = -3.2f; } _cw[i] -= dt; _cv[i] -= 9.8f * dt; _cy[i] += _cv[i] * dt; if (_cy[i] <= 0) { if (_cv[i] < -.6f) { _csv[i] = 3.8f; Drops.Add(new Drop { P = new(p.X, p.Z), R = .20f, A = .028f }); } _cy[i] = 0; _cv[i] = 0; }
             _csv[i] += (-_cs[i] * 260 - _csv[i] * 13) * dt; _cs[i] = Math.Clamp(_cs[i] + _csv[i] * dt, -.28f, .34f); _cGlow[i] = Ap(_cGlow[i], lv, dt * (lv > _cGlow[i] ? 22 : 7));
             // the next face comes on a beat; a reaction comes at once
+            if (Grief > 0) { var g = Grief > 1 ? Look.Weep : i % 3 == 1 ? Look.Scared : Look.Sad; c.Left = 1 + .4f * i; if (c.Look != g && c.Next != g) { c.Next = g; c.Wait = .6f * R(); } }
             c.Left -= dt; if (c.Next is { } nx && (c.Wait -= dt) <= 0) { Turn(c, nx, 13); c.Next = null; } else if (c.Next == null && c.Left <= 0 && (step || !on)) { Turn(c, Pick(i, on || _quiet < 2 + .5f * i), 6 - 2.5f * _calmV); c.Left = R(2.4f, 6.5f) * (1 + .8f * _calmV); }
             var t = Faces[(int)c.Look]; for (int k = 0; k < 15; k++) c.V[k] = Ap(c.V[k], t[k], dt * c.Rate); c.Air = Ap(c.Air, _cy[i] > .03f ? 1 : 0, dt * 18); float glad = c.Look is Look.Soft or Look.Smile or Look.Joy or Look.Wink or Look.Star or Look.Love or Look.Proud or Look.Cosy ? 1 : 0;
             // blinking, small movements of the eyes, a twitching ear

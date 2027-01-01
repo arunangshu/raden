@@ -21,7 +21,8 @@ public sealed class Updater {
 
     /// <summary>Every version after the installed one, the newest first; null until GitHub has named one.</summary>
     public Release[] News { get; private set; } public Release Newest => News?[0];
-    public bool Open; public float Scroll; public double OpenT; public volatile UpState State; public volatile string Error = ""; public long Got; public double Speed; CancellationTokenSource _stop; Process _setup; FileStream _held;
+    public bool Open; public float Scroll; public double OpenT; public volatile UpState State; public volatile string Error = ""; public long Got; public double Speed; CancellationTokenSource _stop; FileStream _held; volatile bool _ended; int _code; /// <summary>The installation: 0 Windows looks at the installer, 1 it asks for permission, 2 that has been answered. Own: only for this user, so there is no question.</summary>
+    public volatile int Step; public volatile bool Own;
     public bool Busy => State is UpState.Loading or UpState.Checking or UpState.Asking; /// <summary>The installer is here and its checksum is right.</summary>
     public bool Have => _held != null; /// <summary>How much of the installer an interrupted download has left.</summary>
     public long Part;
@@ -86,15 +87,20 @@ public sealed class Updater {
     void Fail(string s) { Error = s; State = UpState.Failed; Log.Write("update: " + s); } public void Stop() { _stop?.Cancel(); }
     [System.Runtime.InteropServices.DllImport("user32")] static extern bool AllowSetForegroundWindow(int id);
 
-    /// <summary>Starts the installer. Raden stays open until Windows has given its permission, so a No there changes nothing.</summary>
+    /// <summary>Starts the installer. Raden stays open until Windows has given its permission, so a No there changes nothing. Windows reads the whole file before it starts a program from the internet, and whoever starts it has to wait for that, so a thread of its own does it.</summary>
     public void Install() {
-        try {
-            File.Delete(Signal); bool own = false; try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key); own = k?.GetValue("InstallLocation") is string at && Path.TrimEndingDirectorySeparator(at).Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Program.Base)), StringComparison.OrdinalIgnoreCase); } catch { }
-            var i = new ProcessStartInfo(Path.Combine(Dir, Newest.File)) { UseShellExecute = false, WorkingDirectory = Dir, Arguments = $"/SILENT /UPDATE /RADEN=\"{Dir}\"" + (own ? " /CURRENTUSER" : "") }; AllowSetForegroundWindow(-1); _setup = Process.Start(i); State = UpState.Asking; Log.Write($"update: installer started{(own ? ", only for this user" : "")}");
-        } catch (Exception e) { Log.Write("update: " + e.Message); Fail("The installer could not be started."); }
+        if (Busy || !Have) return; try { File.Delete(Signal); } catch (Exception e) { Log.Write("update: " + e.Message); Fail("The installer could not be started."); return; } Step = 0; Own = false; _ended = false; Error = ""; State = UpState.Asking; string file = Newest.File; AllowSetForegroundWindow(-1);
+        new Thread(() => {
+            try {
+                try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key); Own = k?.GetValue("InstallLocation") is string at && Path.TrimEndingDirectorySeparator(at).Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Program.Base)), StringComparison.OrdinalIgnoreCase); } catch { }
+                var w = Stopwatch.StartNew(); using var p = Process.Start(new ProcessStartInfo(Path.Combine(Dir, file)) { UseShellExecute = false, WorkingDirectory = Dir, Arguments = $"/SILENT /UPDATE /RADEN=\"{Dir}\"" + (Own ? " /CURRENTUSER" : "") }); Log.Write($"update: installer started after {w.Elapsed.TotalSeconds:0.0} s{(Own ? ", only for this user" : "")}");
+                // the question of Windows is a program as well
+                while (!p.WaitForExit(250)) { var ask = Process.GetProcessesByName("consent"); foreach (var q in ask) q.Dispose(); int now = ask.Length > 0 ? 1 : Step > 0 ? 2 : 0; if (now != Step) { Step = now; Log.Write(now == 1 ? "update: Windows asks" : "update: answered"); } } _code = p.ExitCode; _ended = true;
+            } catch (Exception e) { Log.Write("update: " + e.Message); Fail("The installer could not be started."); }
+        }) { IsBackground = true, Name = "installer" }.Start();
     }
     /// <summary>True as soon as the installer waits for Raden to close.</summary>
-    public bool Go() { if (State != UpState.Asking) return false; if (File.Exists(Signal)) { try { File.Delete(Signal); } catch { } return true; } if (_setup.HasExited) { Log.Write($"update: installer ended with {_setup.ExitCode}"); Fail("The update was not installed. Raden needs your permission for it."); } return false; }
+    public bool Go() { if (State != UpState.Asking) return false; if (Step == 0) AllowSetForegroundWindow(-1); /* else the question may come up behind this window; the right to it ends with every key */ if (File.Exists(Signal)) { try { File.Delete(Signal); } catch { } return true; } if (_ended) { Log.Write($"update: installer ended with {_code}"); Fail("The update was not installed. Raden needs your permission for it."); } return false; }
 
     /// <summary>Raden --update-test [file]: what the list on GitHub, or a saved one, means for a version.</summary>
     public static int Try(string file) { Log.Echo = true; string s = file != null && File.Exists(file) ? File.ReadAllText(file) : null; if (s == null) { using var q = new HttpRequestMessage(HttpMethod.Get, _feed); q.Headers.UserAgent.ParseAdd("Raden/" + Mine); s = Tools.Http.Send(q).Content.ReadAsStringAsync().Result; } var n = Newer(s, Mine); Console.WriteLine(n == null ? $"nothing after {Mine}" : $"{n.Length} after {Mine}"); foreach (var r in n ?? Array.Empty<Release>()) { Console.WriteLine($"{r.V}  {r.Size} {r.Sha} {r.Url}"); foreach (var c in r.Changes) Console.WriteLine("   - " + c); } return 0; }

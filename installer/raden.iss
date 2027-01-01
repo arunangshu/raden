@@ -5,10 +5,17 @@
   #error Please run build.ps1, which passes the version
 #endif
 #define Repo "https://github.com/arunangshu/raden"
+; For tests: a copy with another number and another name leaves the real one alone.
+#ifndef AppNumber
+  #define AppNumber "{8C0B7C56-6C1E-4B0E-9C62-5D1F0E7A3B92}"
+#endif
+#ifndef AppTitle
+  #define AppTitle "Raden"
+#endif
 
 [Setup]
-AppId={{8C0B7C56-6C1E-4B0E-9C62-5D1F0E7A3B92}
-AppName=Raden
+AppId={{#AppNumber}
+AppName={#AppTitle}
 AppVersion={#Version}
 AppVerName=Raden {#Version}
 AppPublisher=Arunangshu Karmakar
@@ -16,7 +23,7 @@ AppPublisherURL={#Repo}
 AppSupportURL={#Repo}/issues
 VersionInfoVersion={#Version}
 VersionInfoDescription=Raden Setup
-DefaultDirName={autopf}\Raden
+DefaultDirName={autopf}\{#AppTitle}
 DisableDirPage=no
 DisableWelcomePage=no
 DisableProgramGroupPage=yes
@@ -31,7 +38,7 @@ OutputDir=..\dist
 OutputBaseFilename=Raden-Setup-{#Version}
 SetupIconFile=..\assets\raden.ico
 UninstallDisplayIcon={app}\Raden.exe
-UninstallDisplayName=Raden
+UninstallDisplayName={#AppTitle}
 #ifdef Quick
 Compression=none
 #else
@@ -70,8 +77,8 @@ Source: "..\dist\app\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Type: filesandordirs; Name: "{app}\shaders"
 
 [Icons]
-Name: "{autoprograms}\Raden"; Filename: "{app}\Raden.exe"; Comment: "Music visualiser"
-Name: "{autodesktop}\Raden"; Filename: "{app}\Raden.exe"; Comment: "Music visualiser"; Tasks: desktopicon; Check: WantsDesktop
+Name: "{autoprograms}\{#AppTitle}"; Filename: "{app}\Raden.exe"; Comment: "Music visualiser"
+Name: "{autodesktop}\{#AppTitle}"; Filename: "{app}\Raden.exe"; Comment: "Music visualiser"; Tasks: desktopicon; Check: WantsDesktop
 
 [Run]
 Filename: "{app}\Raden.exe"; Description: "Start Raden now (full screen)"; Flags: postinstall nowait skipifsilent
@@ -127,13 +134,13 @@ end;
 { An update does not bring back a shortcut that somebody has deleted. }
 function WantsDesktop: Boolean;
 begin
-  Result := not IsUpdate or FileExists(ExpandConstant('{autodesktop}\Raden.lnk'));
+  Result := not IsUpdate or FileExists(ExpandConstant('{autodesktop}\{#AppTitle}.lnk'));
 end;
 
 { For everyone on this computer, or only for this user? An update stays where Raden is. }
 function ForEveryone: Boolean;
 begin
-  Result := UserIsAdmin or (IsUpdate and RegKeyExists(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C0B7C56-6C1E-4B0E-9C62-5D1F0E7A3B92}_is1'));
+  Result := UserIsAdmin or (IsUpdate and RegKeyExists(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#AppNumber}_is1'));
 end;
 
 function InitializeSetup: Boolean;
@@ -167,34 +174,39 @@ begin
   until MsgBox('Raden did not get administrator rights, so it cannot be installed in Program Files.' + #13#10#13#10 + 'Ask again? Choose No to install it only for you, in your own folder.', mbConfirmation, MB_YESNO) = IDNO;
 end;
 
-{ Raden closes when it sees that the update really begins. Its file can be opened as soon as it is gone. }
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+{ The file of Raden can be opened as soon as it is closed. Looks four times a second. }
+function HasClosed(Looks: Integer): Boolean;
 var
   F: TFileStream;
   Exe: String;
   I: Integer;
-  Gone: Boolean;
+begin
+  Exe := ExpandConstant('{app}\Raden.exe');
+  Result := not FileExists(Exe);
+  I := 0;
+  while not Result and (I < Looks) do
+  begin
+    try
+      F := TFileStream.Create(Exe, fmOpenReadWrite or fmShareExclusive);
+      F.Free;
+      Result := True;
+    except
+      Sleep(250);
+      I := I + 1;
+    end;
+  end;
+  Log('Raden has closed: ' + IntToStr(Ord(Result)) + ' after ' + IntToStr(I) + ' looks');
+end;
+
+{ Raden closes when it sees that the update really begins. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if not IsUpdate then
     Exit;
   if ExpandConstant('{param:raden}') <> '' then
     SaveStringToFile(ExpandConstant('{param:raden}\raden-setup-started.txt'), 'yes', False);
-  Exe := ExpandConstant('{app}\Raden.exe');
-  Gone := not FileExists(Exe);
-  I := 0;
-  while not Gone and (I < 360) do
-  begin
-    try
-      F := TFileStream.Create(Exe, fmOpenReadWrite or fmShareExclusive);
-      F.Free;
-      Gone := True;
-    except
-      Sleep(250);
-      I := I + 1;
-    end;
-  end;
-  Log('Raden has closed: ' + IntToStr(Ord(Gone)) + ' after ' + IntToStr(I) + ' looks');
+  HasClosed(360);
 end;
 
 function AddText(Page: TWizardPage; const S: String; X, Y, W: Integer; Size: Integer; Color: TColor; Bold: Boolean): Integer;
@@ -328,21 +340,69 @@ begin
   end;
 end;
 
-procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
-  Dir: String;
+  DataFolder: String;
+  ByRaden, Removed: Boolean;
+
+{ Raden starts the uninstaller itself with /SILENT /RADEN="its folder for settings", after it has asked and said goodbye. It closes when it sees the file.
+  The folder comes from Raden because somebody else may have given the permission, whose own settings are not meant. }
+function InitializeUninstall: Boolean;
+var
+  Given: String;
+  Looks: Integer;
 begin
-  Dir := ExpandConstant('{localappdata}\Raden');
-  if Step = usPostUninstall then
+  Result := True;
+  Given := RemoveBackslashUnlessRoot(ExpandConstant('{param:raden}'));
+  ByRaden := Given <> '';
+  DataFolder := ExpandConstant('{localappdata}\Raden');
+  Looks := 4;
+  if ByRaden then
   begin
-    { unfinished splits, fetched programs and a stored sign-in are of no use without Raden; the library in Downloads stays }
-    DelTree(Dir + '\parts', True, True, True);
-    DelTree(Dir + '\tools', True, True, True);
-    DelTree(Dir + '\player', True, True, True);
-    DelTree(Dir + '\update', True, True, True);
-    DeleteFile(Dir + '\youtube.bin');
+    if (CompareText(ExtractFileName(Given), 'Raden') = 0) and FileExists(Given + '\raden.log') then
+      DataFolder := Given;
+    SaveStringToFile(Given + '\raden-bye.txt', 'yes', False);
+    Looks := 80;
   end;
-  if (Step = usPostUninstall) and DirExists(Dir) and not UninstallSilent then
+  while not HasClosed(Looks) do
+  begin
+    if UninstallSilent and not ByRaden then
+      Exit;
+    case MsgBox('Raden is still open. Please close it and choose Retry.' + #13#10#13#10 + 'Ignore removes what can be removed now.', mbInformation, MB_ABORTRETRYIGNORE) of
+      IDABORT:
+        begin
+          Result := False;
+          Exit;
+        end;
+      IDIGNORE:
+        Exit;
+    end;
+    Looks := 4;
+  end;
+end;
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+begin
+  if Step = usDone then
+    Removed := True;
+  if Step <> usPostUninstall then
+    Exit;
+  { unfinished splits, fetched programs and a stored sign-in are of no use without Raden; the library in Downloads stays }
+  DelTree(DataFolder + '\parts', True, True, True);
+  DelTree(DataFolder + '\tools', True, True, True);
+  DelTree(DataFolder + '\player', True, True, True);
+  DelTree(DataFolder + '\update', True, True, True);
+  DeleteFile(DataFolder + '\youtube.bin');
+  if not DirExists(DataFolder) then
+    Exit;
+  if HasParam('/SETTINGS') then
+    DelTree(DataFolder, True, True, True)
+  else if not UninstallSilent then
     if MsgBox('Also delete your Raden settings? Pictures you saved are kept.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
-      DelTree(Dir, True, True, True);
+      DelTree(DataFolder, True, True, True);
+end;
+
+procedure DeinitializeUninstall;
+begin
+  if ByRaden and Removed then
+    MsgBox('Raden has been removed. Your songs are still in Downloads\Raden.' + #13#10#13#10 + 'Thank you for listening. You are welcome back at any time.', mbInformation, MB_OK);
 end;

@@ -13,7 +13,8 @@ public enum Stuff { Song, Video, Version, Recording, Parts, Notes, Other }
 public sealed class Thing {
     public string File = "", Name = "", Title = "", Artist = "", Where = "", Url = "", Note = ""; public Stuff Kind; public long Size; public DateTime Made; public double Seconds; /// <summary>A folder with so many instruments; whether their notes are there too, and how many other files.</summary>
     public int Count, Strange; public bool Folder, Written, Read; /// <summary>Somewhere else than in the folder of the downloads: a song that Raden has played before.</summary>
-    public bool Away; public string Ext => Folder ? "" : Path.GetExtension(File).TrimStart('.').ToUpperInvariant(); public bool Plays => !Folder && Kind is not (Stuff.Notes or Stuff.Other); internal Words[] Ws;
+    public bool Away; /// <summary>What Raden has heard in it, when it has been played before: beats a minute and key. Split: its instruments are there, 1 by the quick model, 2 by the fine one.</summary>
+    public double Bpm; public string Scale = ""; public int Split; public string Ext => Folder ? "" : Path.GetExtension(File).TrimStart('.').ToUpperInvariant(); public bool Plays => !Folder && Kind is not (Stuff.Notes or Stuff.Other); internal Words[] Ws;
 }
 
 /// <summary>The words of a title and its artist, ready to be compared.</summary>
@@ -51,8 +52,8 @@ public static class Shelf {
     public static void Look() { lock (_lk) { if (_busy) { _again = true; return; } _busy = true; } new Thread(() => { for (; ; ) { try { Scan(); } catch (Exception e) { Log.Write("downloads: " + e); } lock (_lk) { if (!_again) { _busy = false; Interlocked.Increment(ref _version); return; } _again = false; } } }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "downloads" }.Start(); }
     static void Show(List<Thing> o) { _all = o.OrderByDescending(t => t.Made).ThenBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).ToArray(); Interlocked.Increment(ref _version); }
     static void Scan() {
-        var o = new List<Thing>(); string root = Path.GetFullPath(Folders.Raden); Walk(new DirectoryInfo(root), "", 0, o); var played = Library.Files(); var exact = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase); foreach (var (file, _, sec) in played) exact[file] = sec; foreach (var (file, name, sec) in played) { if (file.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase) || !File.Exists(file)) continue; try { var t = One(new FileInfo(file), Path.GetFileName(Path.GetDirectoryName(file))); t.Away = true; if (t.Seconds == 0) t.Seconds = sec; if (t.Title == "") Names(t, name); if (t.Kind is Stuff.Song or Stuff.Video) o.Add(t); } catch { } }
-        void Exact() { foreach (var t in o) if (exact.TryGetValue(t.File, out double sec) && sec > 0) t.Seconds = sec; } /* Windows only guesses the length of some MP3 files */
+        var o = new List<Thing>(); string root = Path.GetFullPath(Folders.Raden); Walk(new DirectoryInfo(root), "", 0, o); var played = Library.Files(); var known = Library.Known(); var exact = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase); foreach (var (file, _, sec) in played) exact[file] = sec; foreach (var (file, name, sec) in played) { if (file.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase) || !File.Exists(file)) continue; try { var t = One(new FileInfo(file), Path.GetFileName(Path.GetDirectoryName(file))); t.Away = true; if (t.Seconds == 0) t.Seconds = sec; if (t.Title == "") Names(t, name); if (t.Kind is Stuff.Song or Stuff.Video) o.Add(t); } catch { } }
+        void Exact() { foreach (var t in o) { if (exact.TryGetValue(t.File, out double sec) && sec > 0) t.Seconds = sec; if (known.TryGetValue(t.File, out var q)) (t.Bpm, t.Scale, t.Split) = q; else (t.Bpm, t.Scale, t.Split) = (0, "", 0); } } /* Windows only guesses the length of some MP3 files */
         Exact(); Show(o); if (o.All(t => t.Read || t.Folder)) return; int n = 0; foreach (var t in o) if (!t.Read && !t.Folder) { Tell(t).Wait(8000); t.Read = true; if (++n % 40 == 0) { Exact(); Show(o); } } Exact(); Show(o);
     }
     static bool Hidden(FileSystemInfo f) => (f.Attributes & (System.IO.FileAttributes.Hidden | System.IO.FileAttributes.System | System.IO.FileAttributes.ReparsePoint)) != 0 || f.Name.StartsWith('.');
@@ -70,6 +71,8 @@ public static class Shelf {
 
     // ---- which kind it is: by what stands in the last brackets of the name, and by the note that Raden leaves in its files
     static readonly string[] Inst = new[] { "vocals", "strings", "wind", "piano", "keys", "guitar", "ac_guitar", "e_guitar", "sitar", "pitched_perc", "other", "bass", "drums", "" }.Select(k => new Part(k).Name.ToLowerInvariant()).ToArray();
+    /// <summary>The title, and for a changed song or a single instrument also what stands behind it in the name of the file.</summary>
+    public static string Called(Thing t) { if (t.Title == "") return t.Name; string q = t.Kind is Stuff.Version or Stuff.Parts ? Tail(t.Name) : null; return q is { Length: > 0 } && !t.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ? $"{t.Title} ({q})" : t.Title; }
     static string Tail(string n) { n = Regex.Replace(n, @" \(\d{1,2}\)$", ""); int b = n.LastIndexOf('('); return b > 0 && n.EndsWith(')') ? n[(b + 1)..^1] : null; } static bool IsPart(string q) => Inst.Contains(q.ToLowerInvariant());
     /// <summary>"+2, 1.10x", "without voice and drums", "0.42-1.10": what Raden adds to the name of a changed song.</summary>
     static bool IsChange(string q) { q = q.ToLowerInvariant(); if (q.StartsWith("own mix")) q = q[7..]; bool mix = q.StartsWith("without ") || q.StartsWith("only "); if (mix) q = q[(q.IndexOf(' ') + 1)..]; return q.Split(new[] { ", ", " and " }, StringSplitOptions.RemoveEmptyEntries).All(w => mix && Inst.Contains(w) || Regex.IsMatch(w, @"^([+-]\d{1,2}|\d\.\d\dx|\d+(\.\d+)+-\d+(\.\d+)+)$")); }
